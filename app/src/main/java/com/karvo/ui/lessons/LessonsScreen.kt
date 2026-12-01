@@ -60,19 +60,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.animation.core.animate
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.offset
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -278,11 +277,26 @@ private fun SwipeToDeleteRow(lesson: Lesson, shape: Shape, onDelete: () -> Unit,
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
-    // Left-to-right deletes. Unlike SwipeToDismissBox, a right-to-left drag is never claimed, so it still reaches the
-    // page swipe. The row always springs back; the deletion waits for confirmation.
-    val offset = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
-    Box(Modifier.padding(horizontal = 16.dp).clip(shape)) {
+    // Left-to-right deletes; the row follows the finger and springs back, the deletion waits for confirmation.
+    // A nested-scrolling drag rather than SwipeToDismissBox (which claimed both directions): whatever the row doesn't
+    // take (any right-to-left movement and its fling) flows on to the page swipe in the same gesture.
+    var drag by remember { mutableFloatStateOf(0f) }
+    var width by remember { mutableIntStateOf(1) }
+    val dragState = rememberScrollableState { delta ->
+        val next = (drag + delta).coerceAtLeast(0f)
+        (next - drag).also { drag = next }
+    }
+    val release = remember {
+        object : FlingBehavior {
+            override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
+                if (drag <= 0f) return initialVelocity
+                if (drag > width * 0.4f || initialVelocity > 1500f) confirmDelete = true
+                animate(drag, 0f) { value, _ -> drag = value }
+                return 0f
+            }
+        }
+    }
+    Box(Modifier.padding(horizontal = 16.dp).clip(shape).onSizeChanged { width = it.width }) {
         Box(
             Modifier.matchParentSize().background(MaterialTheme.colorScheme.error).padding(horizontal = 20.dp),
             contentAlignment = Alignment.CenterStart,
@@ -291,25 +305,8 @@ private fun SwipeToDeleteRow(lesson: Lesson, shape: Shape, onDelete: () -> Unit,
         }
         Box(
             Modifier
-                .offset { IntOffset(offset.value.roundToInt(), 0) }
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        var rightward = false
-                        val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
-                            if (over > 0) { rightward = true; change.consume() }
-                        }
-                        if (drag == null || !rightward) return@awaitEachGesture
-                        val tracker = VelocityTracker()
-                        horizontalDrag(drag.id) { change ->
-                            tracker.addPosition(change.uptimeMillis, change.position)
-                            scope.launch { offset.snapTo((offset.value + change.positionChange().x).coerceAtLeast(0f)) }
-                            change.consume()
-                        }
-                        if (offset.value > size.width * 0.4f || tracker.calculateVelocity().x > 1500f) confirmDelete = true
-                        scope.launch { offset.animateTo(0f) }
-                    }
-                },
+                .offset { IntOffset(drag.roundToInt(), 0) }
+                .scrollable(dragState, Orientation.Horizontal, flingBehavior = release),
         ) {
             LessonRow(lesson, onClick = onClick, containerColor = tileColor())
         }
