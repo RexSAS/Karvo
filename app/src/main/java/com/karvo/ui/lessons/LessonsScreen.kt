@@ -64,6 +64,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
@@ -391,7 +399,16 @@ private fun SwipeToDeleteRow(
             }
         }
     }
-    Box(Modifier.padding(horizontal = 16.dp).clip(shape).onSizeChanged { width = it.width }) {
+    // Holding a lesson to select it: the tile sinks a little over the long-press time, then springs back as it's checked.
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val holdMs = LocalViewConfiguration.current.longPressTimeoutMillis.toInt()
+    val scale by animateFloatAsState(
+        if (pressed && !selecting) 0.95f else 1f,
+        if (pressed && !selecting) tween(holdMs, easing = LinearOutSlowInEasing) else spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium),
+        label = "hold",
+    )
+    Box(Modifier.padding(horizontal = 16.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape).onSizeChanged { width = it.width }) {
         Box(
             Modifier.matchParentSize().background(MaterialTheme.colorScheme.error).padding(horizontal = 20.dp),
             contentAlignment = Alignment.CenterStart,
@@ -410,6 +427,7 @@ private fun SwipeToDeleteRow(
                 onLongClick = onLongClick,
                 selecting = selecting,
                 selected = selected,
+                interactionSource = press,
                 containerColor = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f).compositeOver(tile) else tile,
             )
         }
