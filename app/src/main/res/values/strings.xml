@@ -375,7 +375,7 @@
     <string name="tour_pc_title">Use Karvo on your PC</string>
     <string name="tour_pc_body">Open karvo.rxsas.it on your computer and link it here by scanning the code.</string>
     <string name="tour_report_title">Something wrong?</string>
-    <string name="tour_report_body">Report a problem or an idea from here. Under My reports you see the answers and can reply.</string>
+    <string name="tour_report_body">Karvo is made by one person on their own, so it may have bugs: don\'t hesitate to report them. Report a problem or an idea from here; under My reports you see the answers and can reply.</string>
     <string name="season_channel">Season start</string>
     <string name="season_start_title">Season is starting!</string>
     <string name="season_start_text">Enjoy the slopes!</string>
