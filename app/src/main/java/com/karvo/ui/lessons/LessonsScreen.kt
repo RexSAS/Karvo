@@ -63,6 +63,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -179,9 +184,16 @@ fun LessonsScreen(
         } else {
             // Under the header and the tab bar; the end stays clear of the add buttons. While searching the list stops
             // under the filters instead, so rows never scroll behind the field and chips.
-            val top = if (searching) padding.calculateTopPadding() + 8.dp else 0.dp
+            val top = if (searching) padding.calculateTopPadding() else 0.dp
             LazyColumn(
-                Modifier.fillMaxSize().padding(top = top),
+                Modifier.fillMaxSize().padding(top = top).then(
+                    if (!searching) Modifier
+                    // Rows fade out as they reach the filters rather than being cut on a line.
+                    else Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+                        drawContent()
+                        drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, endY = 32.dp.toPx()), blendMode = BlendMode.DstIn)
+                    }
+                ),
                 contentPadding = underBars(if (searching) PaddingValues(bottom = padding.calculateBottomPadding()) else padding, extra = 96.dp, bottomBar = tabBar),
             ) {
                 item(key = "notes") { notesCard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
