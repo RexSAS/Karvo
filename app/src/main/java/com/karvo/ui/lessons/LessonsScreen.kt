@@ -177,8 +177,13 @@ fun LessonsScreen(
               EmptyState(stringResource(R.string.no_lessons_hint), Modifier.fillMaxSize().padding(32.dp))
             }
         } else {
-            // Under the header and the tab bar; the end stays clear of the add buttons.
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = underBars(padding, extra = 96.dp, bottomBar = tabBar)) {
+            // Under the header and the tab bar; the end stays clear of the add buttons. While searching the list stops
+            // under the filters instead, so rows never scroll behind the field and chips.
+            val top = if (searching) padding.calculateTopPadding() + 8.dp else 0.dp
+            LazyColumn(
+                Modifier.fillMaxSize().padding(top = top),
+                contentPadding = underBars(if (searching) PaddingValues(bottom = padding.calculateBottomPadding()) else padding, extra = 96.dp, bottomBar = tabBar),
+            ) {
                 item(key = "notes") { notesCard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
                 groups.forEach { group ->
                     item(key = "header-${group.month}") {
