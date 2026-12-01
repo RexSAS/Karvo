@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -105,6 +106,7 @@ fun LessonsScreen(
     val zone = rememberZone()
     val momentCounts = remember(moments, zone) { momentCountsByMonth(moments.orEmpty(), zone) }
     val query by viewModel.query.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
     val paidFilter by viewModel.paidFilter.collectAsStateWithLifecycle()
     val hasLessons by viewModel.hasLessons.collectAsStateWithLifecycle()
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -114,6 +116,11 @@ fun LessonsScreen(
         viewModel.paidFilter.value = null
     }
     BackHandler(enabled = searching) { closeSearch() }
+    // A new search or filter starts from the top of its results; coming back to the screen keeps the place.
+    var lastSearch by rememberSaveable { mutableStateOf(query to paidFilter) }
+    LaunchedEffect(query, paidFilter) {
+        if (lastSearch != query to paidFilter) { lastSearch = query to paidFilter; listState.scrollToItem(0) }
+    }
 
     fun delete(lesson: Lesson) {
         viewModel.delete(lesson)
@@ -186,7 +193,8 @@ fun LessonsScreen(
             // under the filters instead, so rows never scroll behind the field and chips.
             val top = if (searching) padding.calculateTopPadding() else 0.dp
             LazyColumn(
-                Modifier.fillMaxSize().padding(top = top).then(
+                state = listState,
+                modifier = Modifier.fillMaxSize().padding(top = top).then(
                     if (!searching) Modifier
                     // Rows fade out as they reach the filters rather than being cut on a line.
                     else Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
