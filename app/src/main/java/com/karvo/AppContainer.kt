@@ -53,6 +53,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
+    /** The season Overview and Lessons both show: one choice for the two pills. In memory, so each start is this season. */
+    val seasonScope = kotlinx.coroutines.flow.MutableStateFlow<com.karvo.ui.overview.OverviewScope>(com.karvo.ui.overview.OverviewScope.ThisSeason)
+
     private val database: KarvoDatabase by lazy {
         Room.databaseBuilder(appContext, KarvoDatabase::class.java, "karvo.db")
             .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)

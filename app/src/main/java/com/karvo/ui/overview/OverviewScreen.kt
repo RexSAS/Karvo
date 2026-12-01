@@ -53,6 +53,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -96,6 +99,8 @@ fun OverviewScreen(
     viewModel: OverviewViewModel = viewModel(factory = OverviewViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val switch = rememberSeasonSwitch(state.scopeSeason to state.scope)
+    val scope = rememberCoroutineScope()
     // Earnings go back to hidden whenever the screen stops (app sent to background, or navigated away).
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.hide() }
     LaunchedEffect(isCurrentPage) { if (!isCurrentPage) viewModel.hide() }
@@ -115,7 +120,7 @@ fun OverviewScreen(
                 title = stringResource(R.string.overview),
                 subtitle = dayTitle(LocalDate.now()),
                 // The season pill right after the title; the logo in the corner.
-                afterTitle = { if (!state.loading && state.seasons != null) ScopePicker(state, viewModel::show) },
+                afterTitle = { if (!state.loading && state.seasons != null) ScopePicker(state) { choice -> if (choice != state.scope) scope.launch { switch.to { viewModel.show(choice) } } } },
                 trailing = {
                     Icon(
                         painterResource(R.drawable.ic_emblem),
@@ -206,7 +211,7 @@ fun OverviewScreen(
                 }
             }
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = underBars(padding, extra = 24.dp, bottomBar = tabBar)) {
+        LazyColumn(Modifier.fillMaxSize().seasonSwitch(switch), contentPadding = underBars(padding, extra = 24.dp, bottomBar = tabBar)) {
             item(key = "total") { totalPanel() }
             val stats = state.stats
             if (stats == null) {
@@ -300,15 +305,68 @@ private fun BadgeSlot(badge: Badge?, onClick: () -> Unit) {
 
 /** The pill in the corner: which season Overview counts (this one, a past one) or Lifetime. */
 @Composable
-private fun ScopePicker(state: OverviewUiState, onChoose: (OverviewScope) -> Unit) {
+private fun ScopePicker(state: OverviewUiState, onChoose: (OverviewScope) -> Unit) =
+    SeasonPicker(state.scope, state.scopeSeason, state.seasons?.current?.season, state.pastSeasons, onChoose, Modifier.tourTarget(TourTarget.Season))
+
+/**
+ * Changing season on Overview or Lessons: the page sinks back and fades out, the season changes while nothing is
+ * visible (swapping a whole list is the slow moment), then the new figures come forward and settle with a soft spring.
+ */
+class SeasonSwitch internal constructor(internal val shown: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>) {
+    /** Fades the page out, then [apply]s the new season; [rememberSeasonSwitch] brings the page back with its data. */
+    suspend fun to(apply: () -> Unit) {
+        shown.animateTo(0f, androidx.compose.animation.core.tween(150, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+        apply()
+        // In case nothing new arrives (the same lessons in both seasons, say): never leave the page hidden.
+        kotlinx.coroutines.delay(1_000)
+        if (shown.value == 0f) shown.animateTo(1f, arrive)
+    }
+}
+
+private val arrive = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.7f, stiffness = androidx.compose.animation.core.Spring.StiffnessLow)
+
+/** [season] is the season of the data on screen: when it changes, the page arrives. Not on opening the page. */
+@Composable
+fun rememberSeasonSwitch(season: Any?): SeasonSwitch {
+    val switch = remember { SeasonSwitch(androidx.compose.animation.core.Animatable(1f)) }
+    var last by remember { mutableStateOf(season) }
+    LaunchedEffect(season) {
+        if (season == last) return@LaunchedEffect
+        last = season
+        switch.shown.snapTo(0f) // also when the change came from the other page's pill
+        // The new list's first frames are the slow ones: start the spring after them, or it ends before it's seen.
+        repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+        switch.shown.animateTo(1f, arrive)
+    }
+    return switch
+}
+
+/** Out: sinks to 94 % and fades. In: comes forward from 104 % and settles. */
+fun Modifier.seasonSwitch(switch: SeasonSwitch): Modifier = graphicsLayer {
+    val v = switch.shown.value
+    alpha = v.coerceIn(0f, 1f)
+    val s = if (switch.shown.targetValue == 0f) 0.94f + 0.06f * v else 1.04f - 0.04f * v
+    scaleX = s; scaleY = s
+}
+
+/** The season pill (Overview and Lessons): this season, a past season with lessons, or every lesson ever. */
+@Composable
+fun SeasonPicker(
+    scope: OverviewScope,
+    /** The season shown; null for Lifetime. */
+    shown: com.karvo.domain.Season?,
+    current: com.karvo.domain.Season?,
+    pastSeasons: List<com.karvo.domain.Season>,
+    onChoose: (OverviewScope) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var open by remember { mutableStateOf(false) }
     val lifetime = stringResource(R.string.overview_lifetime)
-    val label = state.scopeSeason?.label() ?: lifetime
+    val label = shown?.label() ?: lifetime
     val describe = stringResource(R.string.overview_scope_a11y, label)
     Box {
         Row(
-            Modifier
-                .tourTarget(TourTarget.Season)
+            modifier
                 .clip(CircleShape)
                 .background(tileColor())
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
@@ -321,17 +379,16 @@ private fun ScopePicker(state: OverviewUiState, onChoose: (OverviewScope) -> Uni
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            val current = state.seasons?.current?.season
-            fun choose(scope: OverviewScope) { open = false; onChoose(scope) }
-            val pick = @Composable { text: String, scope: OverviewScope ->
+            fun choose(choice: OverviewScope) { open = false; onChoose(choice) }
+            val pick = @Composable { text: String, choice: OverviewScope ->
                 DropdownMenuItem(
                     text = { Text(text) },
-                    onClick = { choose(scope) },
-                    trailingIcon = { if (state.scope == scope) Icon(Icons.Filled.Check, contentDescription = null) },
+                    onClick = { choose(choice) },
+                    trailingIcon = { if (choice == scope) Icon(Icons.Filled.Check, contentDescription = null) },
                 )
             }
             if (current != null) pick(stringResource(R.string.this_season, current.label()), OverviewScope.ThisSeason)
-            state.pastSeasons.forEach { pick(it.label(), OverviewScope.Past(it)) }
+            pastSeasons.forEach { pick(it.label(), OverviewScope.Past(it)) }
             pick(lifetime, OverviewScope.Lifetime)
         }
     }

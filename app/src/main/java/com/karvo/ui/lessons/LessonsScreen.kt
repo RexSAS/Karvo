@@ -64,6 +64,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.heading
+import com.karvo.ui.overview.rememberSeasonSwitch
+import com.karvo.ui.overview.seasonSwitch
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -124,7 +128,8 @@ fun LessonsScreen(
     onOpenDay: (java.time.LocalDate) -> Unit,
     viewModel: LessonsViewModel = viewModel(factory = LessonsViewModel.Factory),
 ) {
-    val groupsOrNull by viewModel.groups.collectAsStateWithLifecycle()
+    val list by viewModel.list.collectAsStateWithLifecycle()
+    val groupsOrNull = list?.groups
     val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
     val notesCard: @Composable (Modifier) -> Unit = { m -> com.karvo.ui.events.UpcomingEventsCard(upcoming, onOpenDay, m) }
     val moments = rememberMoments()
@@ -133,6 +138,7 @@ fun LessonsScreen(
     val query by viewModel.query.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val paidFilter by viewModel.paidFilter.collectAsStateWithLifecycle()
+    val seasons by viewModel.seasons.collectAsStateWithLifecycle()
     val hasLessons by viewModel.hasLessons.collectAsStateWithLifecycle()
     var searching by rememberSaveable { mutableStateOf(false) }
     fun closeSearch() {
@@ -142,9 +148,16 @@ fun LessonsScreen(
     }
     BackHandler(enabled = searching) { closeSearch() }
     // A new search or filter starts from the top of its results; coming back to the screen keeps the place.
+    // So does another season.
     var lastSearch by rememberSaveable { mutableStateOf(query to paidFilter) }
-    LaunchedEffect(query, paidFilter) {
-        if (lastSearch != query to paidFilter) { lastSearch = query to paidFilter; listState.scrollToItem(0) }
+    val shownSeason = list?.choice?.shown // the season of the lessons on screen, not the one just picked
+    val seasonSwitch = rememberSeasonSwitch(shownSeason)
+    val switchScope = rememberCoroutineScope()
+    var lastSeason by remember { mutableStateOf(shownSeason) }
+    LaunchedEffect(query, paidFilter, shownSeason) {
+        val moved = lastSearch != query to paidFilter || lastSeason != shownSeason
+        lastSearch = query to paidFilter; lastSeason = shownSeason
+        if (moved) listState.scrollToItem(0)
     }
 
     fun delete(lesson: Lesson) {
@@ -234,9 +247,16 @@ fun LessonsScreen(
                     title = stringResource(R.string.lessons),
                     subtitle = if (total > 0) pluralStringResource(R.plurals.lesson_count, total, total) else null,
                     afterTitle = {
-                        IconButton(onClick = { if (searching) closeSearch() else searching = true }, modifier = Modifier.tourTarget(TourTarget.Search)) {
-                            if (searching) Icon(Icons.Filled.Close, stringResource(R.string.close_search))
-                            else Icon(Icons.Filled.Search, stringResource(R.string.search))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { if (searching) closeSearch() else searching = true }, modifier = Modifier.tourTarget(TourTarget.Search)) {
+                                if (searching) Icon(Icons.Filled.Close, stringResource(R.string.close_search))
+                                else Icon(Icons.Filled.Search, stringResource(R.string.search))
+                            }
+                            seasons?.takeIf { hasLessons }?.let { c ->
+                                com.karvo.ui.overview.SeasonPicker(c.scope, c.shown, c.current, c.pastSeasons, { choice ->
+                                    if (choice != c.scope) switchScope.launch { seasonSwitch.to { viewModel.scope.value = choice } }
+                                })
+                            }
                         }
                     },
                     trailing = {
@@ -274,6 +294,8 @@ fun LessonsScreen(
             }
         },
     ) { padding ->
+      // Around the whole page body, so the animation also runs between the list and the empty state.
+      Box(Modifier.seasonSwitch(seasonSwitch)) {
         val groups = groupsOrNull
         if (groups == null) {
             // Still loading: show nothing rather than flashing the empty state.
@@ -301,7 +323,15 @@ fun LessonsScreen(
                 contentPadding = underBars(if (searching) PaddingValues(bottom = padding.calculateBottomPadding()) else padding, extra = 96.dp, bottomBar = tabBar),
             ) {
                 item(key = "notes") { notesCard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+                // All time: each season starts under its own divider, so where one ends and the next begins stands out.
+                val seasonStart = list?.choice?.takeIf { it.shown == null }?.current?.startMonth
+                var previousSeason: com.karvo.domain.Season? = null
                 groups.forEach { group ->
+                    val season = seasonStart?.let { com.karvo.domain.seasonOf(group.month.atDay(1), it) }
+                    if (season != null && season != previousSeason) {
+                        previousSeason = season
+                        item(key = "season-${season.startYear}") { SeasonDivider(stringResource(R.string.overview_scope_season, season.label())) }
+                    }
                     item(key = "header-${group.month}") {
                         // The month on the left; its moments (if any) and its hours on the right. Read as one line.
                         Row(
@@ -348,6 +378,22 @@ fun LessonsScreen(
                 }
             }
         }
+      }
+    }
+}
+
+/** "—— SEASON 2025/26 ——": between seasons when Lessons shows every lesson. */
+@Composable
+private fun SeasonDivider(label: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 4.dp).semantics(mergeDescendants = true) { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val line = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+        HorizontalDivider(Modifier.weight(1f), thickness = 1.dp, color = line)
+        Text(label.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        HorizontalDivider(Modifier.weight(1f), thickness = 1.dp, color = line)
     }
 }
 

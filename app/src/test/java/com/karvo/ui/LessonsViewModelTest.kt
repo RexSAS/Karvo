@@ -17,11 +17,13 @@ import org.junit.Test
 class LessonsViewModelTest {
     @get:Rule val mainRule = MainDispatcherRule()
     private val repo = FakeLessonRepository()
+    // Every lesson, whatever today's season: these tests are about grouping, not the season picker.
+    private fun allSeasons() = kotlinx.coroutines.flow.MutableStateFlow<com.karvo.ui.overview.OverviewScope>(com.karvo.ui.overview.OverviewScope.Lifetime)
 
     @Test fun groupsByMonthNewestFirst() = runTest {
         repo.save(Lesson(date = LocalDate.of(2026, 9, 1), durationMinutes = 60, student = "A"))
         repo.save(Lesson(date = LocalDate.of(2026, 10, 5), durationMinutes = 60, student = "B"))
-        val vm = LessonsViewModel(repo, com.karvo.testing.FakeEventRepository(), com.karvo.testing.FakeSettingsRepository())
+        val vm = LessonsViewModel(repo, com.karvo.testing.FakeEventRepository(), com.karvo.testing.FakeSettingsRepository(), allSeasons())
         assertEquals(listOf(YearMonth.of(2026, 10), YearMonth.of(2026, 9)), vm.groups.first { !it.isNullOrEmpty() }!!.map { it.month })
     }
 
@@ -41,7 +43,7 @@ class LessonsViewModelTest {
         repo.save(Lesson(date = LocalDate.of(2026, 10, 5), durationMinutes = 60, student = "A"))
         repo.save(Lesson(date = LocalDate.of(2026, 10, 9), durationMinutes = 90, student = "B"))
         repo.save(Lesson(date = LocalDate.of(2026, 9, 1), durationMinutes = 120, student = "C"))
-        val groups = LessonsViewModel(repo, com.karvo.testing.FakeEventRepository(), com.karvo.testing.FakeSettingsRepository()).groups.first { !it.isNullOrEmpty() }!!
+        val groups = LessonsViewModel(repo, com.karvo.testing.FakeEventRepository(), com.karvo.testing.FakeSettingsRepository(), allSeasons()).groups.first { !it.isNullOrEmpty() }!!
         assertEquals(listOf(150L, 120L), groups.map { it.totalMinutes })
     }
 

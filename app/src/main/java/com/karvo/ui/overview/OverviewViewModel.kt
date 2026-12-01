@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -77,12 +78,12 @@ class OverviewViewModel(
     rates: Flow<List<Rate>>,
     private val clock: Clock = Clock.systemUTC(),
     private val authenticator: Authenticator = Authenticator.None,
+    /** Shared with Lessons (the app's [com.karvo.AppContainer.seasonScope]). */
+    private val scope: MutableStateFlow<OverviewScope> = MutableStateFlow(OverviewScope.ThisSeason),
 ) : ViewModel() {
 
     /** In-memory only; never persisted, so earnings are hidden on every app start. */
     private val revealed = MutableStateFlow(false)
-    /** In-memory only: Overview opens on this season every time. */
-    private val scope = MutableStateFlow<OverviewScope>(OverviewScope.ThisSeason)
 
     private data class Inputs(val all: List<Lesson>, val pay: Pay, val revealed: Boolean, val zone: String, val seasonStart: Int)
 
@@ -115,7 +116,8 @@ class OverviewViewModel(
             seasons = if (all.isEmpty()) null else computeSeasons(all, today, seasonStart, pay),
             unpaid = unpaidTotals(all, today, pay),
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), OverviewUiState())
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default) // off the main thread: a season change must not stall an animation
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), OverviewUiState())
 
     fun hide() {
         revealed.value = false
@@ -141,7 +143,7 @@ class OverviewViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as KarvoApp).container
-                OverviewViewModel(container.lessonRepository, container.settingsRepository, container.rateRepository.observe(), authenticator = container.authenticator)
+                OverviewViewModel(container.lessonRepository, container.settingsRepository, container.rateRepository.observe(), authenticator = container.authenticator, scope = container.seasonScope)
             }
         }
     }
