@@ -454,4 +454,6 @@
     <plurals name="delete_lessons_question"><item quantity="one">Delete %d lesson?</item><item quantity="other">Delete %d lessons?</item></plurals>
     <string name="change_rate">Change rate</string>
     <string name="clear_selection">Clear selection</string>
+    <!-- The note on the example lessons shown during the quick tour of an empty app -->
+    <string name="tour_sample_note">Example</string>
 </resources>

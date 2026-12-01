@@ -117,7 +117,7 @@ class LessonsViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as KarvoApp).container
-                LessonsViewModel(container.lessonRepository, container.eventRepository, container.settingsRepository, container.seasonScope)
+                LessonsViewModel(container.shownLessonRepository, container.eventRepository, container.settingsRepository, container.seasonScope)
             }
         }
     }

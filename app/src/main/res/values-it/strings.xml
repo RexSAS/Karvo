@@ -452,4 +452,6 @@
     <plurals name="delete_lessons_question"><item quantity="one">Eliminare %d lezione?</item><item quantity="other">Eliminare %d lezioni?</item></plurals>
     <string name="change_rate">Cambia tariffa</string>
     <string name="clear_selection">Annulla selezione</string>
+    <!-- The note on the example lessons shown during the quick tour of an empty app -->
+    <string name="tour_sample_note">Esempio</string>
 </resources>

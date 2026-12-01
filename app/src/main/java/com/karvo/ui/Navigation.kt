@@ -218,6 +218,11 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
 
     // First launch: welcome (+ quick tour); after an update: what's new. Decided once, then the version is remembered.
     val tour = remember { TourState() }
+    // Lessons and Overview show example lessons while the tour runs on an empty app.
+    LaunchedEffect(tour) {
+        val running = (context.applicationContext as KarvoApp).container.tourRunning
+        androidx.compose.runtime.snapshotFlow { tour.index != null }.collect { running.value = it }
+    }
     var start by remember { mutableStateOf(StartScreen.None) }
     // The new-season card, shown once a season (after Welcome / What's new, if those are due too).
     var seasonCard by remember { mutableStateOf<SeasonWelcome?>(null) }

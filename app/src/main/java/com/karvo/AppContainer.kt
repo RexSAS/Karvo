@@ -70,6 +70,22 @@ class AppContainer(context: Context) {
     }
 
     val lessonRepository: LessonRepository by lazy { RoomLessonRepository(database.lessonDao()) }
+
+    /** True while the quick tour runs (set by the screen that shows it). */
+    val tourRunning = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    /**
+     * What Lessons and Overview show: the lessons, or example ones while the tour runs on an empty app (never saved;
+     * the tour blocks taps, so they can't be edited). Everything else keeps using [lessonRepository].
+     */
+    val shownLessonRepository: LessonRepository by lazy {
+        val shown = kotlinx.coroutines.flow.combine(lessonRepository.observeLessons(), tourRunning, settingsRepository.seasonStartMonth) { all, tour, start ->
+            if (tour && all.isEmpty()) com.karvo.onboarding.tourSampleLessons(java.time.LocalDate.now(), start, appContext.getString(com.karvo.R.string.tour_sample_note)) else all
+        }
+        object : LessonRepository by lessonRepository {
+            override fun observeLessons() = shown
+        }
+    }
     val eventRepository: EventRepository by lazy { RoomEventRepository(database.eventDao()) }
     val settingsRepository: SettingsRepository by lazy { DataStoreSettingsRepository(dataStore) }
     val rateRepository: RateRepository by lazy {

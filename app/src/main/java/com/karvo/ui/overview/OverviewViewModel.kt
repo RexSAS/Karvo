@@ -143,7 +143,7 @@ class OverviewViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as KarvoApp).container
-                OverviewViewModel(container.lessonRepository, container.settingsRepository, container.rateRepository.observe(), authenticator = container.authenticator, scope = container.seasonScope)
+                OverviewViewModel(container.shownLessonRepository, container.settingsRepository, container.rateRepository.observe(), authenticator = container.authenticator, scope = container.seasonScope)
             }
         }
     }
