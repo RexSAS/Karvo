@@ -75,7 +75,8 @@ fun LessonRow(
                 modifier = Modifier.weight(1f),
             )
             val pay = LocalPay.current
-            pay.rateOf(lesson)?.takeIf { it != pay.default }?.let { RateDot(it.color, Modifier.padding(end = 8.dp).semantics { contentDescription = it.title }, size = 10) }
+            // Lessons on the default rate get no dot, except while selecting: then every lesson shows its rate.
+            pay.rateOf(lesson)?.takeIf { selecting || it != pay.default }?.let { RateDot(it.color, Modifier.padding(end = 8.dp).semantics { contentDescription = it.title }, size = 10) }
             Text(formatDuration(lesson.durationMinutes.toLong()), style = MaterialTheme.typography.rowNumber)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
