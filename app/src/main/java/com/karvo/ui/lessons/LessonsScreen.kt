@@ -60,12 +60,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.animate
-import androidx.compose.foundation.gestures.FlingBehavior
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.ScrollScope
-import androidx.compose.foundation.gestures.rememberScrollableState
-import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.layout.onSizeChanged
@@ -278,21 +282,26 @@ private fun SwipeToDeleteRow(lesson: Lesson, shape: Shape, onDelete: () -> Unit,
         )
     }
     // Left-to-right deletes; the row follows the finger and springs back, the deletion waits for confirmation.
-    // A nested-scrolling drag rather than SwipeToDismissBox (which claimed both directions): whatever the row doesn't
-    // take (any right-to-left movement and its fling) flows on to the page swipe in the same gesture.
+    // Only a rightward drag is claimed: a leftward one is left untouched for the page swipe, which then follows the
+    // finger exactly as it does on the other pages (SwipeToDismissBox, or passing the drag on, made it jump).
     var drag by remember { mutableFloatStateOf(0f) }
     var width by remember { mutableIntStateOf(1) }
-    val dragState = rememberScrollableState { delta ->
-        val next = (drag + delta).coerceAtLeast(0f)
-        (next - drag).also { drag = next }
-    }
-    val release = remember {
-        object : FlingBehavior {
-            override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
-                if (drag <= 0f) return initialVelocity
-                if (drag > width * 0.4f || initialVelocity > 1500f) confirmDelete = true
-                animate(drag, 0f) { value, _ -> drag = value }
-                return 0f
+    val swipe = Modifier.pointerInput(Unit) {
+        coroutineScope {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val tracker = VelocityTracker()
+                val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                    if (over > 0) { change.consume(); drag = over }
+                } ?: return@awaitEachGesture
+                tracker.addPosition(start.uptimeMillis, start.position)
+                horizontalDrag(start.id) { change ->
+                    tracker.addPosition(change.uptimeMillis, change.position)
+                    drag = (drag + change.positionChange().x).coerceAtLeast(0f)
+                    change.consume()
+                }
+                if (drag > width * 0.4f || tracker.calculateVelocity().x > 1500f) confirmDelete = true
+                launch { animate(drag, 0f) { value, _ -> drag = value } }
             }
         }
     }
@@ -306,7 +315,7 @@ private fun SwipeToDeleteRow(lesson: Lesson, shape: Shape, onDelete: () -> Unit,
         Box(
             Modifier
                 .offset { IntOffset(drag.roundToInt(), 0) }
-                .scrollable(dragState, Orientation.Horizontal, flingBehavior = release),
+                .then(swipe),
         ) {
             LessonRow(lesson, onClick = onClick, containerColor = tileColor())
         }
