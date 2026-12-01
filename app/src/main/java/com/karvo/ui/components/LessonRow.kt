@@ -1,11 +1,13 @@
 package com.karvo.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.Icon
+import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,22 +47,26 @@ fun LessonRow(
     /** Marks an unpaid lesson inside a partly paid month. */
     showNotPaid: Boolean = false,
     onLongClick: (() -> Unit)? = null,
+    /** Lessons are being selected: every row shows a checkbox. */
+    selecting: Boolean = false,
     /** Checked while selecting lessons. */
     selected: Boolean = false,
 ) {
     val dateText = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.getDefault()).format(lesson.date)
-    Column(
+    Row(
         modifier
             .fillMaxWidth()
             .background(containerColor)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+    // Slides in from the left when selecting starts; the row's tap checks it, so the box itself takes no taps.
+    AnimatedVisibility(selecting, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
+        Checkbox(checked = selected, onCheckedChange = null, modifier = Modifier.padding(end = 12.dp))
+    }
+    Column(Modifier.weight(1f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (selected) {
-                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(end = 8.dp).size(20.dp))
-            }
             Text(
                 lesson.student,
                 style = MaterialTheme.typography.titleMedium,
@@ -92,5 +98,6 @@ fun LessonRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
     }
 }

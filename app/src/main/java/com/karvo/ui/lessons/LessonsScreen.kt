@@ -401,6 +401,7 @@ private fun SwipeToDeleteRow(
                 lesson,
                 onClick = onClick,
                 onLongClick = onLongClick,
+                selecting = selecting,
                 selected = selected,
                 containerColor = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f).compositeOver(tile) else tile,
             )
