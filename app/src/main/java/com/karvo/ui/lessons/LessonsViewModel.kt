@@ -69,6 +69,14 @@ class LessonsViewModel(
         viewModelScope.launch { repo.delete(lesson) }
     }
 
+    fun delete(lessons: List<Lesson>) {
+        viewModelScope.launch { lessons.forEach { repo.delete(it) } }
+    }
+
+    fun setRate(lessons: List<Lesson>, rateId: Long) {
+        viewModelScope.launch { lessons.forEach { repo.save(it.copy(rateId = rateId)) } }
+    }
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Sell
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.LaunchedEffect
@@ -140,6 +143,58 @@ fun LessonsScreen(
         onDeleted(lesson)
     }
 
+    // Holding a lesson checks it; while any is checked a tap checks or unchecks, and the header acts on them.
+    var selectedIds by rememberSaveable { mutableStateOf(emptySet<Long>()) }
+    val selecting = selectedIds.isNotEmpty()
+    fun toggle(id: Long) { selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id }
+    BackHandler(enabled = selecting) { selectedIds = emptySet() }
+    val selectedLessons = groupsOrNull.orEmpty().flatMap { it.lessons }.filter { it.id in selectedIds }
+    var confirmDeleteSelected by remember { mutableStateOf(false) }
+    var pickRate by remember { mutableStateOf(false) }
+    val pay = com.karvo.ui.components.LocalPay.current
+    if (confirmDeleteSelected) {
+        val n = selectedLessons.size
+        AlertDialog(
+            onDismissRequest = { confirmDeleteSelected = false },
+            title = { Text(pluralStringResource(R.plurals.delete_lessons_question, n, n)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDeleteSelected = false
+                    viewModel.delete(selectedLessons)
+                    selectedIds = emptySet()
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDeleteSelected = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    if (pickRate) {
+        // Names and colours only, as in the lesson editor: amounts stay out of sight when earnings are hidden.
+        AlertDialog(
+            onDismissRequest = { pickRate = false },
+            title = { Text(stringResource(R.string.change_rate)) },
+            text = {
+                Column {
+                    pay.rates.forEach { rate ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable {
+                                pickRate = false
+                                viewModel.setRate(selectedLessons, rate.id)
+                                selectedIds = emptySet()
+                            }.padding(vertical = 12.dp, horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            com.karvo.ui.settings.RateDot(rate.color)
+                            Text(rate.title, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { pickRate = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
     val tabBar = LocalTabBarSpace.current
     Scaffold(
         containerColor = Color.Transparent, // the alpine backdrop shows through
@@ -147,7 +202,20 @@ fun LessonsScreen(
         topBar = {
             val total = groupsOrNull.orEmpty().sumOf { it.lessons.size }
             Column {
-                ScreenHeader(
+                if (selecting) ScreenHeader(
+                    title = pluralStringResource(R.plurals.selected_count, selectedIds.size, selectedIds.size),
+                    afterTitle = {
+                        IconButton(onClick = { selectedIds = emptySet() }) { Icon(Icons.Filled.Close, stringResource(R.string.clear_selection)) }
+                    },
+                    trailing = {
+                        Row {
+                            if (pay.rates.size > 1) {
+                                IconButton(onClick = { pickRate = true }) { Icon(Icons.Filled.Sell, stringResource(R.string.change_rate)) }
+                            }
+                            IconButton(onClick = { confirmDeleteSelected = true }) { Icon(Icons.Default.Delete, stringResource(R.string.delete)) }
+                        }
+                    },
+                ) else ScreenHeader(
                     title = stringResource(R.string.lessons),
                     subtitle = if (total > 0) pluralStringResource(R.plurals.lesson_count, total, total) else null,
                     afterTitle = {
@@ -250,7 +318,10 @@ fun LessonsScreen(
                             lesson,
                             shape = groupedShape(index, group.lessons.size),
                             onDelete = { delete(lesson) },
-                            onClick = { onEdit(lesson.id) },
+                            onClick = { if (selecting) toggle(lesson.id) else onEdit(lesson.id) },
+                            onLongClick = { toggle(lesson.id) },
+                            selecting = selecting,
+                            selected = lesson.id in selectedIds,
                         )
                         if (index < group.lessons.lastIndex) {
                             HorizontalDivider(
@@ -266,7 +337,15 @@ fun LessonsScreen(
 }
 
 @Composable
-private fun SwipeToDeleteRow(lesson: Lesson, shape: Shape, onDelete: () -> Unit, onClick: () -> Unit) {
+private fun SwipeToDeleteRow(
+    lesson: Lesson,
+    shape: Shape,
+    onDelete: () -> Unit,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    selecting: Boolean,
+    selected: Boolean,
+) {
     var confirmDelete by remember { mutableStateOf(false) }
     if (confirmDelete) {
         AlertDialog(
@@ -315,9 +394,16 @@ private fun SwipeToDeleteRow(lesson: Lesson, shape: Shape, onDelete: () -> Unit,
         Box(
             Modifier
                 .offset { IntOffset(drag.roundToInt(), 0) }
-                .then(swipe),
+                .then(if (selecting) Modifier else swipe), // no swipe-to-delete while selecting
         ) {
-            LessonRow(lesson, onClick = onClick, containerColor = tileColor())
+            val tile = tileColor()
+            LessonRow(
+                lesson,
+                onClick = onClick,
+                onLongClick = onLongClick,
+                selected = selected,
+                containerColor = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f).compositeOver(tile) else tile,
+            )
         }
     }
 }

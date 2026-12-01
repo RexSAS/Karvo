@@ -1,7 +1,11 @@
 package com.karvo.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +35,7 @@ import java.util.Locale
 /** The user's rates, so every lesson list can mark lessons not on the default rate. */
 val LocalPay = staticCompositionLocalOf { Pay.NONE }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun LessonRow(
     lesson: Lesson,
@@ -39,16 +44,23 @@ fun LessonRow(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     /** Marks an unpaid lesson inside a partly paid month. */
     showNotPaid: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+    /** Checked while selecting lessons. */
+    selected: Boolean = false,
 ) {
     val dateText = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.getDefault()).format(lesson.date)
     Column(
         modifier
             .fillMaxWidth()
             .background(containerColor)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (selected) {
+                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(end = 8.dp).size(20.dp))
+            }
             Text(
                 lesson.student,
                 style = MaterialTheme.typography.titleMedium,

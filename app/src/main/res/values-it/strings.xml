@@ -447,4 +447,9 @@
     <string name="rate_delete_last">I guadagni saranno nascosti finché non aggiungi di nuovo una tariffa.</string>
     <string name="lesson_rate">Tariffa</string>
     <string name="rate_title_taken">Esiste già una tariffa con questo nome</string>
+    <!-- Selecting lessons (hold one) -->
+    <plurals name="selected_count"><item quantity="one">%d selezionata</item><item quantity="other">%d selezionate</item></plurals>
+    <plurals name="delete_lessons_question"><item quantity="one">Eliminare %d lezione?</item><item quantity="other">Eliminare %d lezioni?</item></plurals>
+    <string name="change_rate">Cambia tariffa</string>
+    <string name="clear_selection">Annulla selezione</string>
 </resources>
