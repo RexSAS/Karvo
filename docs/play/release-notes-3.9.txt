@@ -1,0 +1,14 @@
+<en-US>
+• Hold a lesson to select several: delete them or change their rate at once
+• Season picker on Lessons too, shared with Overview
+• Swipe a lesson left to right to delete it; right to left switches page
+• Smoother page swipes and a cleaner search
+• An empty app shows example lessons during the quick tour
+</en-US>
+<it-IT>
+• Tieni premuta una lezione per selezionarne più di una: eliminale o cambia la tariffa in un colpo
+• Selettore della stagione anche nelle Lezioni, condiviso con la Panoramica
+• Scorri una lezione da sinistra a destra per eliminarla; da destra a sinistra cambi pagina
+• Scorrimento tra le pagine più fluido e ricerca più pulita
+• Se non hai lezioni, il tour veloce mostra lezioni di esempio
+</it-IT>

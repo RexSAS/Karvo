@@ -390,11 +390,10 @@
     </plurals>
     <string name="whats_new_title">Novità della %1$s</string>
     <string-array name="whats_new_items">
-        <item>Più tariffe orarie: nelle Impostazioni dai a ognuna un nome, un importo e un colore. Dal menu ⋮ la rendi predefinita, la modifichi o la elimini.</item>
-        <item>Quando aggiungi una lezione, scegli la tariffa con i chip colorati. I totali contano ogni lezione con la sua tariffa.</item>
-        <item>Le lezioni che non sono sulla tariffa predefinita hanno un piccolo pallino colorato.</item>
-        <item>La tua vecchia tariffa oraria ora è la tariffa Standard.</item>
-        <item>Un tour veloce più fluido.</item>
+        <item>Tieni premuta una lezione per selezionarla, poi tocca le altre: eliminale tutte o spostale su un\'altra tariffa.</item>
+        <item>Anche le Lezioni hanno il selettore della stagione, condiviso con la Panoramica. Da sempre separa le stagioni.</item>
+        <item>Scorri una lezione da sinistra a destra per eliminarla. Da destra a sinistra cambi pagina.</item>
+        <item>Scorrimento tra le pagine più fluido, e la ricerca si ferma pulita sotto i filtri.</item>
     </string-array>
     <string name="play_update_ready_title">Aggiornamento pronto</string>
     <string name="play_update_ready_text">La nuova versione di Karvo è scaricata. Riavviare ora per usarla? Le tue lezioni restano come sono.</string>

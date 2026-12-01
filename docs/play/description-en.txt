@@ -10,6 +10,7 @@ LOG A LESSON IN SECONDS
 • A note for each lesson, like "Kids 6 and 9" or "Lesson in English"
 • Lessons grouped by month, with each month's total
 • Search by student or note, and show only the lessons not paid yet
+• Hold a lesson to select several: delete them or change their rate at once
 
 YOUR HOURS AND YOUR PAY
 • Your season's hours, compared with last season at the same date

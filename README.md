@@ -39,9 +39,10 @@ Ski instructors are paid by the hour, and at the end of the month the hours have
 - A note for each lesson, like "Kids 6 and 9" or "Lesson in English".
 - Lessons grouped by month with each month's total.
 - **Search** by student or note, and filter to the lessons not paid yet.
+- **Select lessons**: hold one, tap others, then delete them or move them to another rate.
 
 ### 💶 Your hours and your pay
-- **Overview** opens on this season, compared with last season at the same date. The season picker switches to any past season or to **Lifetime**.
+- **Overview** opens on this season, compared with last season at the same date. The season picker switches to any past season or to **Lifetime**; **Lessons** has the same picker, and the two share the choice.
 - Earnings from your hourly rates (each lesson on its own rate), hidden until you tap the eye, with fingerprint, face or PIN if you want.
 - Tick the months the school has paid and always see what is still to be paid.
 - Statistics: lessons this month, average lesson, students, the last 6 months, your busiest weekdays and a podium of your top students.
@@ -99,9 +100,10 @@ If your phone's Google backup is on, Android includes Karvo's data in it, so you
 - [x] **Season badges** and **home-screen widgets** (3.6)
 - [x] **Search and filters**, **Report a problem** with My reports and replies, **animated badges** and a longer **quick tour** (3.7)
 - [x] **Several hourly rates**, each with a name, an amount and a color, picked per lesson (3.8)
+- [x] **Select lessons** to delete them or change their rate, a **season picker on Lessons**, and smoother swipes (3.9)
 
 ### Ideas
-- [ ] **Repeat a lesson**: long-press a lesson to log the same student and duration again.
+- [ ] **Repeat a lesson**: log the same student and duration again in one tap.
 - [ ] **Evening reminder**: an optional notification on days with nothing logged.
 - [ ] **Goals**: set a season target and follow your progress on Overview.
 - [ ] **Season Wrapped**: your season in one shareable card.

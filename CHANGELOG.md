@@ -2,6 +2,19 @@
 
 All notable changes to Karvo are listed here. Versions 1.0–1.3 were released as **MasterSki**.
 
+## [3.9] — 2026-12-02
+
+### Added
+- **Select lessons**: hold a lesson to select it (it sinks a little, then a checkbox slides in on every lesson), tap others to add them. The header then **deletes** them, after asking, or **moves them to another rate**; the rate list ticks the one they are on. While selecting, every lesson shows its rate's dot.
+- **Season picker on Lessons**, like Overview's: Lessons opens on this season, and the two pickers share the choice. *All time* separates the seasons with a divider. Changing season fades the page out and springs the new one in.
+- The **quick tour** shows example lessons when there are none yet, so Lessons and Overview look as they will (never saved, gone when the tour ends).
+
+### Changed
+- **Swipe a lesson left to right to delete it**; right to left now switches page, as everywhere else.
+- Swiping between pages from Lessons follows the finger at once.
+- **Search**: the list stops under the search field and filters and fades out there; a new search or filter starts from the top.
+- The quick tour's *Report a problem* step says Karvo is made by one person, so reports are welcome.
+
 ## [3.8] — 2026-11-25
 
 ### Added

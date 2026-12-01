@@ -10,6 +10,7 @@ REGISTRA UNA LEZIONE IN POCHI SECONDI
 • Una nota per ogni lezione, come "Bambini di 6 e 9 anni" o "Lezione in inglese"
 • Le lezioni raggruppate per mese, con il totale di ogni mese
 • Cerca per allievo o nota, e mostra solo le lezioni non ancora pagate
+• Tieni premuta una lezione per selezionarne più di una: eliminale o cambia la tariffa in un colpo
 
 LE TUE ORE E I TUOI GUADAGNI
 • Le ore della stagione, confrontate con la stagione scorsa alla stessa data
