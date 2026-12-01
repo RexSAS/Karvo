@@ -51,11 +51,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +60,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -252,17 +262,9 @@ fun LessonsScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SwipeToDeleteRow(lesson: Lesson, shape: Shape, onDelete: () -> Unit, onClick: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
-    // Never settle in the dismissed state: the row springs back and the deletion waits for confirmation.
-    val state = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) confirmDelete = true
-            false
-        },
-    )
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -276,19 +278,40 @@ private fun SwipeToDeleteRow(lesson: Lesson, shape: Shape, onDelete: () -> Unit,
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
-    SwipeToDismissBox(
-        state = state,
-        modifier = Modifier.padding(horizontal = 16.dp).clip(shape),
-        enableDismissFromStartToEnd = false,
-        backgroundContent = {
-            Box(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error).padding(horizontal = 20.dp),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.onError)
-            }
-        },
-    ) {
-        LessonRow(lesson, onClick = onClick, containerColor = tileColor())
+    // Left-to-right deletes. Unlike SwipeToDismissBox, a right-to-left drag is never claimed, so it still reaches the
+    // page swipe. The row always springs back; the deletion waits for confirmation.
+    val offset = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    Box(Modifier.padding(horizontal = 16.dp).clip(shape)) {
+        Box(
+            Modifier.matchParentSize().background(MaterialTheme.colorScheme.error).padding(horizontal = 20.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.onError)
+        }
+        Box(
+            Modifier
+                .offset { IntOffset(offset.value.roundToInt(), 0) }
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var rightward = false
+                        val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                            if (over > 0) { rightward = true; change.consume() }
+                        }
+                        if (drag == null || !rightward) return@awaitEachGesture
+                        val tracker = VelocityTracker()
+                        horizontalDrag(drag.id) { change ->
+                            tracker.addPosition(change.uptimeMillis, change.position)
+                            scope.launch { offset.snapTo((offset.value + change.positionChange().x).coerceAtLeast(0f)) }
+                            change.consume()
+                        }
+                        if (offset.value > size.width * 0.4f || tracker.calculateVelocity().x > 1500f) confirmDelete = true
+                        scope.launch { offset.animateTo(0f) }
+                    }
+                },
+        ) {
+            LessonRow(lesson, onClick = onClick, containerColor = tileColor())
+        }
     }
 }
