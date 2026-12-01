@@ -271,9 +271,15 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
                 AlpineBackdrop(BackdropFigure.None, drift = { pagerState.currentPage + pagerState.currentPageOffsetFraction }) {
                     // The pages reach the bottom of the screen and scroll on under the tab bar; they end its height up.
                     CompositionLocalProvider(LocalTabBarSpace provides padding.calculateBottomPadding()) {
-                    // All three pages stay composed: with only the neighbour kept, leaving Lessons built Settings
-                    // mid-swipe and stalled the drag for ~160 ms; now that cost is paid once when the app opens.
-                    HorizontalPager(pagerState, Modifier.arriving(arrive), beyondViewportPageCount = 2) { page ->
+                    // With only the neighbour kept, leaving Lessons built Settings mid-swipe and stalled the drag for
+                    // ~160 ms. Settings is built ahead instead, once the splash has gone (not during it: that delays
+                    // the first screen), while the person is still looking at Lessons.
+                    var allPages by remember { mutableStateOf(false) }
+                    LaunchedEffect(splashLeaving) {
+                        kotlinx.coroutines.delay(if (splashLeaving) 1_000 else 3_000) // the fallback in case no splash exit comes
+                        allPages = true
+                    }
+                    HorizontalPager(pagerState, Modifier.arriving(arrive), beyondViewportPageCount = if (allPages) 2 else 1) { page ->
                         val isCurrent = pagerState.settledPage == page
                         when (page) {
                             PAGE_LESSONS -> LessonsScreen(
