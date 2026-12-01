@@ -2,6 +2,7 @@ package com.karvo.ui.lessons
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sell
@@ -173,10 +174,15 @@ fun LessonsScreen(
             onDismissRequest = { pickRate = false },
             title = { Text(stringResource(R.string.change_rate)) },
             text = {
+                // The rate the checked lessons are on, when they all share one; none when they're mixed.
+                val current = selectedLessons.map { pay.rateOf(it)?.id }.distinct().singleOrNull()
                 Column {
                     pay.rates.forEach { rate ->
+                        val active = rate.id == current
                         Row(
-                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable {
+                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                                .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent)
+                                .clickable {
                                 pickRate = false
                                 viewModel.setRate(selectedLessons, rate.id)
                                 selectedIds = emptySet()
@@ -185,7 +191,8 @@ fun LessonsScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             com.karvo.ui.settings.RateDot(rate.color)
-                            Text(rate.title, style = MaterialTheme.typography.bodyLarge)
+                            Text(rate.title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            if (active) Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
