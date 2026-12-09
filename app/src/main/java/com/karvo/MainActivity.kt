@@ -1,6 +1,11 @@
 package com.karvo
 
+import android.app.Activity
+import android.app.ActivityOptions
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.window.SplashScreen
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -89,6 +94,23 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         (application as KarvoApp).container.authenticator.detach(this)
         super.onDestroy()
+    }
+
+    companion object {
+        /**
+         * Starts Karvo afresh behind its splash, e.g. after a language change: Android would otherwise rebuild the
+         * screen in place, black for a moment. Android 13+ shows the splash for this launch; older ones just restart.
+         */
+        fun restartWithSplash(context: Context) {
+            val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }.firstOrNull { it is Activity } as? Activity ?: return
+            val intent = Intent(activity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            val options = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ActivityOptions.makeBasic().setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_ICON).toBundle()
+            } else {
+                null
+            }
+            activity.startActivity(intent, options)
+        }
     }
 
     /** Alpine Night is always dark, so system bar icons stay light regardless of the system setting. */

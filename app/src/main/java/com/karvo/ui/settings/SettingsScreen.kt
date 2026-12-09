@@ -1,6 +1,7 @@
 package com.karvo.ui.settings
 
 import androidx.compose.foundation.layout.WindowInsets
+import com.karvo.MainActivity
 import com.karvo.ui.theme.underBars
 import com.karvo.ui.theme.LocalTabBarSpace
 import androidx.compose.ui.res.stringResource
@@ -444,7 +445,12 @@ fun SettingsScreen(
             label = { languageLabel(it) },
             onSelect = {
                 showLanguagePicker = false
-                viewModel.onLanguageSelected(it)
+                if (it != state.language) {
+                    viewModel.onLanguageSelected(it)
+                    // Reload in the new language behind the splash (in place it showed a black screen). Not before the
+                    // switch: a Karvo already starting doesn't pick the new language up.
+                    MainActivity.restartWithSplash(context)
+                }
             },
             onDismiss = { showLanguagePicker = false },
         )
