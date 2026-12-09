@@ -17,6 +17,10 @@ const val DEFAULT_TIME_ZONE = "Europe/Rome"
 /** Ski seasons start in December unless the user picks another month. */
 const val DEFAULT_SEASON_START_MONTH = 12
 
+/** Hour shortcuts on the lesson editor, in minutes; the user adds and removes them, up to [MAX_QUICK_PICKS]. */
+val DEFAULT_QUICK_PICKS = listOf(60, 90, 120, 180)
+const val MAX_QUICK_PICKS = 5
+
 /** True if [id] is a valid [ZoneId]; shared by all settings implementations. */
 fun isValidZoneId(id: String): Boolean =
     try {
@@ -46,6 +50,9 @@ interface SettingsRepository {
 
     val biometricReveal: Flow<Boolean>
     suspend fun setBiometricReveal(on: Boolean)
+
+    val quickPicks: Flow<List<Int>>
+    suspend fun setQuickPicks(minutes: List<Int>)
 }
 
 class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
@@ -96,5 +103,13 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
 
     override suspend fun setBiometricReveal(on: Boolean) {
         store.edit { it[biometricKey] = on }
+    }
+
+    private val quickPicksKey = stringPreferencesKey("quick_picks")
+    override val quickPicks: Flow<List<Int>> = store.data.map { prefs ->
+        prefs[quickPicksKey]?.let { raw -> raw.split(',').mapNotNull { it.toIntOrNull() } } ?: DEFAULT_QUICK_PICKS
+    }
+    override suspend fun setQuickPicks(minutes: List<Int>) {
+        store.edit { it[quickPicksKey] = minutes.joinToString(",") }
     }
 }

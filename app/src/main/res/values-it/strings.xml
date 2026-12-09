@@ -87,6 +87,7 @@
     <string name="date">Data</string>
     <string name="hours">Ore</string>
     <string name="minutes">Minuti</string>
+    <string name="add_shortcut">Aggiungi scorciatoia</string>
     <string name="student">Allievo</string>
     <string name="notes">Note</string>
     <string name="error_student_blank">Inserisci il nome dell\'allievo</string>

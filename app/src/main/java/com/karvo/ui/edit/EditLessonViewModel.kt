@@ -7,11 +7,13 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.karvo.KarvoApp
 import com.karvo.data.DEFAULT_TIME_ZONE
+import com.karvo.data.MAX_QUICK_PICKS
 import com.karvo.data.Lesson
 import com.karvo.data.LessonRepository
 import com.karvo.data.Rate
 import com.karvo.data.SettingsRepository
 import com.karvo.domain.LessonError
+import com.karvo.domain.MAX_DURATION_MINUTES
 import com.karvo.domain.PaidStatus
 import com.karvo.domain.paidStatus
 import com.karvo.domain.validateLesson
@@ -47,6 +49,8 @@ data class EditLessonUiState(
     val rates: List<Rate> = emptyList(),
     /** The rate picked, or the lesson's own; null = the default. */
     val rateId: Long? = null,
+    /** Hour shortcuts, in minutes, in the user's order; null until loaded, so the defaults never flash first. */
+    val quickPicks: List<Int>? = null,
 ) {
     /** The rate the lesson will be saved with: [rateId] while it exists, else the default. */
     val selectedRateId: Long? get() = (rates.firstOrNull { it.id == rateId } ?: rates.firstOrNull { it.isDefault } ?: rates.firstOrNull())?.id
@@ -85,6 +89,9 @@ class EditLessonViewModel(
                 studentNames = names
                 update { it }
             }
+        }
+        viewModelScope.launch {
+            settings.quickPicks.collect { list -> update { it.copy(quickPicks = list) } }
         }
         viewModelScope.launch {
             rates.collect { list -> update { it.copy(rates = list) } }
@@ -161,6 +168,22 @@ class EditLessonViewModel(
 
     fun onQuickPick(minutes: Int) {
         update { it.copy(hoursText = (minutes / 60).toString(), minutesText = (minutes % 60).toString(), durationTouched = true) }
+    }
+
+    /** Adds a shortcut unless it's empty, over 24h, already there, or there are [MAX_QUICK_PICKS]. */
+    fun addQuickPick(minutes: Int) {
+        val current = _uiState.value.quickPicks ?: return
+        if (minutes !in 1..MAX_DURATION_MINUTES || minutes in current || current.size >= MAX_QUICK_PICKS) return
+        viewModelScope.launch { settings.setQuickPicks(current + minutes) }
+    }
+
+    fun removeQuickPick(minutes: Int) {
+        viewModelScope.launch { settings.setQuickPicks((_uiState.value.quickPicks ?: return@launch) - minutes) }
+    }
+
+    /** Saves a new order of the same shortcuts (anything else is ignored). */
+    fun reorderQuickPicks(order: List<Int>) {
+        if (order.sorted() == _uiState.value.quickPicks?.sorted()) viewModelScope.launch { settings.setQuickPicks(order) }
     }
 
     fun onStudentChange(text: String) = update { it.copy(student = text, studentTouched = true) }

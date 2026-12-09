@@ -89,6 +89,7 @@
     <string name="date">Date</string>
     <string name="hours">Hours</string>
     <string name="minutes">Minutes</string>
+    <string name="add_shortcut">Add shortcut</string>
     <string name="student">Student</string>
     <string name="notes">Notes</string>
     <string name="error_student_blank">Enter a student name</string>

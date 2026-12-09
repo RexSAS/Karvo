@@ -23,6 +23,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
+import com.karvo.domain.MAX_DURATION_MINUTES
+import com.karvo.domain.formatDuration
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
@@ -65,7 +67,6 @@ import com.karvo.domain.toPickerMillis
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val QUICK_PICKS = listOf(60 to "1h", 90 to "1h 30m", 120 to "2h", 180 to "3h")
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -75,6 +76,7 @@ fun EditLessonScreen(lessonId: Long?, onDone: () -> Unit) {
     var showDatePicker by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var studentMenuOpen by remember { mutableStateOf(false) }
+    var showAddPick by remember { mutableStateOf(false) }
     // The suggestions go away with the keyboard (closed with back, or by tapping elsewhere); typing opens them again.
     val keyboardUp = WindowInsets.isImeVisible
     LaunchedEffect(keyboardUp) { if (!keyboardUp) studentMenuOpen = false }
@@ -168,16 +170,15 @@ fun EditLessonScreen(lessonId: Long?, onDone: () -> Unit) {
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val current = (state.hoursText.toIntOrNull() ?: 0) * 60 + (state.minutesText.toIntOrNull() ?: 0)
-                QUICK_PICKS.forEach { (minutes, label) ->
-                    FilterChip(
-                        selected = state.durationTouched && current == minutes,
-                        onClick = { vm.onQuickPick(minutes) },
-                        label = { Text(label) },
-                    )
-                }
-            }
+            val current = (state.hoursText.toIntOrNull() ?: 0) * 60 + (state.minutesText.toIntOrNull() ?: 0)
+            state.quickPicks?.let { picks -> QuickPickRow(
+                picks = picks,
+                selected = current.takeIf { state.durationTouched },
+                onPick = vm::onQuickPick,
+                onAdd = { showAddPick = true },
+                onDelete = vm::removeQuickPick,
+                onReorder = vm::reorderQuickPicks,
+            ) }
 
             ExposedDropdownMenuBox(
                 expanded = studentMenuOpen && state.suggestions.isNotEmpty(),
@@ -263,6 +264,46 @@ fun EditLessonScreen(lessonId: Long?, onDone: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.cancel)) } },
         ) { DatePicker(state = pickerState) }
+    }
+
+    if (showAddPick) {
+        var h by remember { mutableStateOf("") }
+        var m by remember { mutableStateOf("") }
+        val total = (h.toIntOrNull() ?: 0) * 60 + (m.toIntOrNull() ?: 0)
+        AlertDialog(
+            onDismissRequest = { showAddPick = false },
+            title = { Text(stringResource(R.string.add_shortcut)) },
+            text = {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = h,
+                        onValueChange = { if (it.length <= 2 && it.all(Char::isDigit)) h = it },
+                        label = { Text(stringResource(R.string.hours)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = m,
+                        onValueChange = { if (it.length <= 2 && it.all(Char::isDigit)) m = it },
+                        label = { Text(stringResource(R.string.minutes)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = total in 1..MAX_DURATION_MINUTES && total !in state.quickPicks.orEmpty(),
+                    onClick = {
+                        vm.addQuickPick(total)
+                        showAddPick = false
+                    },
+                ) { Text(stringResource(R.string.ok)) }
+            },
+            dismissButton = { TextButton(onClick = { showAddPick = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 
     if (showDeleteDialog) {

@@ -36,6 +36,15 @@ class EditLessonViewModelTest {
         val vm = newVm(); vm.onQuickPick(90)
         assertEquals("1", vm.uiState.value.hoursText); assertEquals("30", vm.uiState.value.minutesText)
     }
+    @Test fun quickPicksAddUpToFiveAndRemove() = runTest {
+        val vm = newVm()
+        vm.addQuickPick(45); assertEquals(listOf(60, 90, 120, 180, 45), vm.uiState.value.quickPicks) // added last, not sorted
+        vm.addQuickPick(240); assertEquals(5, vm.uiState.value.quickPicks?.size) // full: ignored
+        vm.removeQuickPick(90); vm.addQuickPick(60); vm.addQuickPick(0); vm.addQuickPick(25 * 60)
+        assertEquals(listOf(60, 120, 180, 45), vm.uiState.value.quickPicks) // duplicates, 0 and over 24h ignored
+        vm.reorderQuickPicks(listOf(45, 180, 60, 120)); assertEquals(listOf(45, 180, 60, 120), vm.uiState.value.quickPicks)
+        vm.reorderQuickPicks(listOf(45, 180, 60)); assertEquals(listOf(45, 180, 60, 120), vm.uiState.value.quickPicks) // not the same set: ignored
+    }
     @Test fun nonDigitsIgnored() = runTest {
         val vm = newVm(); vm.onHoursChange("2a"); assertEquals("", vm.uiState.value.hoursText)
         vm.onHoursChange("2"); assertEquals("2", vm.uiState.value.hoursText)

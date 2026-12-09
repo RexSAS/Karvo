@@ -1,5 +1,6 @@
 package com.karvo.testing
 
+import com.karvo.data.DEFAULT_QUICK_PICKS
 import com.karvo.data.DEFAULT_SEASON_START_MONTH
 import com.karvo.data.DEFAULT_TIME_ZONE
 import com.karvo.data.SettingsRepository
@@ -58,4 +59,8 @@ class FakeSettingsRepository(
     override suspend fun setBiometricReveal(on: Boolean) {
         biometricValue.value = on
     }
+
+    private val quickPicksValue = MutableStateFlow(DEFAULT_QUICK_PICKS)
+    override val quickPicks: Flow<List<Int>> = quickPicksValue
+    override suspend fun setQuickPicks(minutes: List<Int>) { quickPicksValue.value = minutes }
 }
