@@ -65,11 +65,17 @@ android {
         // Debug builds are "Karvo Test" (com.karvo.test): they install next to the real app and never touch its lessons.
         debug {
             applicationIdSuffix = ".test"
+            // Karvo Test updates itself from scripts/test-update.sh on the dev computer (same hotspot/Wi-Fi).
+            val host = (findProperty("testUpdateHost") as String?) ?: "10.66.100.118:8765"
+            buildConfigField("String", "TEST_UPDATES", "\"http://$host/\"")
+            buildConfigField("String", "TEST_BUILD", "\"${(findProperty("testBuild") as String?) ?: "0"}\"")
         }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (keystorePropsFile.exists()) signingConfig = signingConfigs.getByName("release")
+            buildConfigField("String", "TEST_UPDATES", "\"\"")
+            buildConfigField("String", "TEST_BUILD", "\"\"")
         }
     }
 

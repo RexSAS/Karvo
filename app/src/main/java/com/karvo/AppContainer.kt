@@ -27,6 +27,8 @@ import com.karvo.data.backup.BackupService
 import com.karvo.data.moments.MomentStore
 import com.karvo.data.backup.BackupStore
 import com.karvo.data.update.GitHubReleaseSource
+import com.karvo.data.update.ReleaseSource
+import com.karvo.data.update.TestReleaseSource
 import com.karvo.data.update.PackageInstallerUpdater
 import com.karvo.data.update.UrlApkDownloader
 import android.os.Build
@@ -96,7 +98,9 @@ class AppContainer(context: Context) {
     val languageController: LanguageController = AppCompatLanguageController()
     val textFileReader by lazy { ContentResolverTextFileReader(appContext) }
     val authenticator = BiometricAuthenticator(appContext)
-    val releaseSource by lazy { GitHubReleaseSource(BuildConfig.VERSION_NAME) }
+    val releaseSource: ReleaseSource by lazy {
+        if (BuildConfig.DEBUG) TestReleaseSource(BuildConfig.TEST_UPDATES) else GitHubReleaseSource(BuildConfig.VERSION_NAME)
+    }
     val apkDownloader by lazy { UrlApkDownloader() }
     val updateInstaller: PackageInstallerUpdater by lazy { PackageInstallerUpdater(appContext) }
     val updatesDir: File get() = File(appContext.cacheDir, "updates")

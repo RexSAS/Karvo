@@ -83,7 +83,7 @@ class UpdateViewModel(
         return release.version > current
     }
 
-    /** Cold-start check: release builds only, once per process, silent on failure. */
+    /** Cold-start check: once per process, silent on failure (Karvo Test asks the test server, see TestReleaseSource). */
     fun checkOnStart() {
         if (!autoCheckEnabled || !claimAutoCheck()) return
         viewModelScope.launch {
@@ -211,9 +211,10 @@ class UpdateViewModel(
                 val container = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as KarvoApp).container
                 UpdateViewModel(
                     container.releaseSource, container.backupService, container.apkDownloader, container.updateInstaller,
-                    currentVersion = BuildConfig.VERSION_NAME,
+                    // Karvo Test compares build stamps against the test server, not version names against GitHub.
+                    currentVersion = if (BuildConfig.DEBUG) BuildConfig.TEST_BUILD else BuildConfig.VERSION_NAME,
                     updatesDir = container.updatesDir,
-                    autoCheckEnabled = !BuildConfig.DEBUG,
+                    autoCheckEnabled = true,
                     claimAutoCheck = container::claimUpdateCheck,
                 )
             }
