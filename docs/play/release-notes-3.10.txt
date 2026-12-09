@@ -1,0 +1,10 @@
+<en-US>
+• Your own hour shortcuts on the new lesson page: tap + to add one (up to 5)
+• Hold a shortcut to delete it, or drag it to reorder them
+• Changing language reloads Karvo smoothly, without a black screen
+</en-US>
+<it-IT>
+• Scorciatoie delle ore tutte tue nella pagina della nuova lezione: tocca + per aggiungerne una (fino a 5)
+• Tieni premuta una scorciatoia per eliminarla, o trascinala per riordinarle
+• Cambiare lingua ora ricarica Karvo senza lo schermo nero
+</it-IT>

@@ -2,6 +2,15 @@
 
 All notable changes to Karvo are listed here. Versions 1.0–1.3 were released as **MasterSki**.
 
+## [3.10] — 2026-12-09
+
+### Added
+- **Your own hour shortcuts** on the new lesson page: **+** at the end adds one (hours and minutes, up to 24 h, at most 5), and they stay in the order you set.
+- **Hold a shortcut** to lift it: a *Delete* bubble appears above it (it goes after a few seconds or a tap elsewhere), or **drag it** along the row to move it; the others glide aside and the + steps out of the way.
+
+### Changed
+- **Changing language** reloads Karvo behind the splash screen instead of showing a black screen.
+
 ## [3.9] — 2026-12-02
 
 ### Added

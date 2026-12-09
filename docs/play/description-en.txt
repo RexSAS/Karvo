@@ -5,7 +5,7 @@ Karvo is the lesson log for ski instructors.
 You're paid by the hour, and at the end of the month the hours have to add up. With Karvo you log each lesson the moment it ends, then see your month, your season and your pay at a glance. No account, no sign-up, nothing to set up.
 
 LOG A LESSON IN SECONDS
-• Quick durations (1h, 1h 30m, 2h, 3h) or type your own
+• Quick durations (1h, 1h 30m, 2h, 3h, or your own: add, delete and reorder them) or type any duration
 • Student names suggested from your past lessons
 • A note for each lesson, like "Kids 6 and 9" or "Lesson in English"
 • Lessons grouped by month, with each month's total

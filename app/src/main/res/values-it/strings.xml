@@ -391,10 +391,9 @@
     </plurals>
     <string name="whats_new_title">Novità della %1$s</string>
     <string-array name="whats_new_items">
-        <item>Tieni premuta una lezione per selezionarla, poi tocca le altre: eliminale tutte o spostale su un\'altra tariffa.</item>
-        <item>Anche le Lezioni hanno il selettore della stagione, condiviso con la Panoramica. Da sempre separa le stagioni.</item>
-        <item>Scorri una lezione da sinistra a destra per eliminarla. Da destra a sinistra cambi pagina.</item>
-        <item>Scorrimento tra le pagine più fluido, e la ricerca si ferma pulita sotto i filtri.</item>
+        <item>Scorciatoie delle ore tutte tue nella pagina della nuova lezione: tocca + per aggiungerne una (fino a 5).</item>
+        <item>Tieni premuta una scorciatoia per eliminarla, o trascinala per metterle nel tuo ordine.</item>
+        <item>Cambiare lingua ora ricarica Karvo senza lo schermo nero.</item>
     </string-array>
     <string name="play_update_ready_title">Aggiornamento pronto</string>
     <string name="play_update_ready_text">La nuova versione di Karvo è scaricata. Riavviare ora per usarla? Le tue lezioni restano come sono.</string>

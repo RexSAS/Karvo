@@ -35,7 +35,7 @@ Ski instructors are paid by the hour, and at the end of the month the hours have
 ## Features
 
 ### ⛷️ Log a lesson in seconds
-- Quick durations (1h, 1h 30m, 2h, 3h) or type your own, with student names suggested from your past lessons.
+- Quick durations (1h, 1h 30m, 2h, 3h; add your own, up to 5, and hold one to delete or reorder it) or type your own, with student names suggested from your past lessons.
 - A note for each lesson, like "Kids 6 and 9" or "Lesson in English".
 - Lessons grouped by month with each month's total.
 - **Search** by student or note, and filter to the lessons not paid yet.
@@ -101,6 +101,7 @@ If your phone's Google backup is on, Android includes Karvo's data in it, so you
 - [x] **Search and filters**, **Report a problem** with My reports and replies, **animated badges** and a longer **quick tour** (3.7)
 - [x] **Several hourly rates**, each with a name, an amount and a color, picked per lesson (3.8)
 - [x] **Select lessons** to delete them or change their rate, a **season picker on Lessons**, and smoother swipes (3.9)
+- [x] **Your own hour shortcuts** on the new lesson page, added, deleted and reordered by you (3.10)
 
 ### Ideas
 - [ ] **Repeat a lesson**: log the same student and duration again in one tap.

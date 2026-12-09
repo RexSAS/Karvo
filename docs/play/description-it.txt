@@ -5,7 +5,7 @@ Karvo è il registro delle lezioni per i maestri di sci.
 Sei pagato a ore, e a fine mese i conti devono tornare. Con Karvo registri ogni lezione appena finisce, poi vedi a colpo d'occhio il tuo mese, la tua stagione e quanto ti spetta. Nessun account, nessuna registrazione, niente da configurare.
 
 REGISTRA UNA LEZIONE IN POCHI SECONDI
-• Durate rapide (1h, 1h 30m, 2h, 3h) o scrivi la tua
+• Durate rapide (1h, 1h 30m, 2h, 3h, o le tue: aggiungile, eliminale e riordinale) o scrivi quella che vuoi
 • I nomi degli allievi suggeriti dalle lezioni passate
 • Una nota per ogni lezione, come "Bambini di 6 e 9 anni" o "Lezione in inglese"
 • Le lezioni raggruppate per mese, con il totale di ogni mese

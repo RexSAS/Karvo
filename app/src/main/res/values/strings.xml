@@ -393,10 +393,9 @@
     </plurals>
     <string name="whats_new_title">What\'s new in %1$s</string>
     <string-array name="whats_new_items">
-        <item>Hold a lesson to select it, then tap others: delete them all or move them to another rate.</item>
-        <item>Lessons has the season picker too, shared with Overview. All time separates the seasons.</item>
-        <item>Swipe a lesson left to right to delete it. Right to left switches page.</item>
-        <item>Smoother page swipes, and the search list stops neatly under the filters.</item>
+        <item>Your own hour shortcuts on the new lesson page: tap + to add one (up to 5).</item>
+        <item>Hold a shortcut to delete it, or drag it to put them in your order.</item>
+        <item>Changing language now reloads Karvo smoothly, without a black screen.</item>
     </string-array>
     <string name="play_update_ready_title">Update ready</string>
     <string name="play_update_ready_text">The new version of Karvo is downloaded. Restart now to use it? Your lessons stay as they are.</string>
