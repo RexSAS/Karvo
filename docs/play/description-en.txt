@@ -47,7 +47,7 @@ Also coaching a team? Switch on Athletes in Settings:
 • Your squad in sections, your disciplines, training sessions with attendance
 • Videos of each athlete, with slow motion and frame by frame
 • Statistics and a page for every athlete
-• Race results read from the official PDF or a photo of the sheet, with circuit standings
+• Race results read from the official PDF or a photo of the sheet, with circuit standings and a page for every racer: points, podiums and their place among their birth year
 
 ON YOUR PC AND IPHONE TOO
 Open karvo.rxsas.it on your computer or iPhone and link it by scanning a code. While Karvo is open on your phone, your computer or iPhone shows your lessons, calendar, statistics and badges, and every change you make there is saved on your phone. They talk end-to-end encrypted.
@@ -60,6 +60,7 @@ PRIVATE BY DESIGN
 HERE TO HELP
 • Something wrong, or an idea? Report a problem from Settings, and read the answers and reply under My reports
 • A quick tour on the first start shows you around, and What's new tells you what changed after each update
+• News from Karvo: now and then a short announcement on the Lessons page, with Kevin
 
 A NEW LOOK
 Alpine Glass: frosted glass over the night sky and the mountains, with Kevin the penguin for company. Prefer something plainer? Switch to Alpine Night or Classic.

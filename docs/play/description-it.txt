@@ -47,10 +47,10 @@ Alleni anche una squadra? Attiva Atleti nelle Impostazioni:
 • Squadra divisa in gruppi, discipline, allenamenti con le presenze
 • Video di ogni atleta, con rallentatore
 • Statistiche e una pagina per ogni atleta
-• Classifiche delle gare lette dal PDF ufficiale o da una foto del foglio
+• Classifiche delle gare lette dal PDF ufficiale o da una foto del foglio, classifica del circuito e una pagina per atleta
 
 ANCHE SU PC E IPHONE
-Apri karvo.rxsas.it sul computer o sull'iPhone e collegalo scansionando un codice. Mentre Karvo è aperto sul telefono, il computer o l'iPhone mostra lezioni, calendario, statistiche e badge, e ogni modifica fatta lì viene salvata sul telefono. Comunicano con crittografia end-to-end.
+Apri karvo.rxsas.it sul computer o sull'iPhone e collegalo scansionando un codice. Mentre Karvo è aperto sul telefono, il computer o l'iPhone mostra lezioni, calendario, statistiche e badge, e ogni modifica fatta lì si salva sul telefono. Tutto cifrato end-to-end.
 
 LA PRIVACY PRIMA DI TUTTO
 • Le tue lezioni restano sul telefono: nessun account, nessuna pubblicità, nessun tracciamento
@@ -60,6 +60,7 @@ LA PRIVACY PRIMA DI TUTTO
 SIAMO QUI PER AIUTARTI
 • Qualcosa non va, o hai un'idea? Segnala un problema dalle Impostazioni
 • Un tour veloce al primo avvio, e Novità dopo ogni aggiornamento
+• Notizie da Karvo: ogni tanto un annuncio in Lezioni, con Kevin
 
 UN NUOVO LOOK
 Alpine Glass: vetro smerigliato sopra il cielo notturno e le montagne, con il pinguino Kevin. Oppure Alpine Night o Classico.
