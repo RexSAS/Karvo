@@ -17,6 +17,8 @@ class KarvoApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         container.noteAlarms // arms the next day-note reminder and keeps it in step with the notes
+        container.announcements // the 07:30 look for news from karvo.rxsas.it
+        container.trainingReminders // the evening reminder for a racers' session not confirmed yet
         container.badgeWatch // notices new badges, whoever adds the lessons
         // Any lesson or event change (app, phone link, restore, import) redraws the home-screen widgets.
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {

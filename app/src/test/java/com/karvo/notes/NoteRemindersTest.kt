@@ -35,4 +35,12 @@ class NoteRemindersTest {
         assertEquals(false, missedToday(notes, at("2026-11-08T07:00"), lastNotified = null)) // not yet time
         assertEquals(false, missedToday(listOf(LocalDate.parse("2026-11-09")), at("2026-11-08T09:00"), null))
     }
+
+    @Test fun `an unconfirmed session reminds at 20-00 of its day, once`() {
+        val day = listOf(LocalDate.parse("2026-12-09"))
+        assertEquals(ZonedDateTime.of(2026, 12, 9, 20, 0, 0, 0, rome).toInstant(), nextReminder(day, at("2026-12-09T09:00"), TRAINING_REMINDER_TIME)?.second)
+        assertNull(nextReminder(day, at("2026-12-09T20:30"), TRAINING_REMINDER_TIME))
+        assertEquals(false, missedToday(day, at("2026-12-09T19:00"), null, TRAINING_REMINDER_TIME))
+        assertEquals(true, missedToday(day, at("2026-12-09T21:00"), null, TRAINING_REMINDER_TIME))
+    }
 }

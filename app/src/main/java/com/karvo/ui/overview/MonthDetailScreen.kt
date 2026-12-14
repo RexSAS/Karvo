@@ -1,5 +1,9 @@
 package com.karvo.ui.overview
 
+import com.karvo.ui.theme.isAlpineGlass
+import com.karvo.ui.components.lessonDividerStart
+import com.karvo.ui.components.lessonListColor
+import com.karvo.ui.components.lessonTrail
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.draw.clip
 import com.karvo.ui.theme.groupedShape
@@ -126,12 +130,14 @@ fun MonthDetailScreen(
                 LessonRow(
                     lesson,
                     onClick = { onEdit(lesson.id) },
-                    modifier = Modifier.padding(horizontal = 16.dp).clip(groupedShape(index, state.lessons.size)),
-                    containerColor = tileColor(),
+                    modifier = Modifier.padding(horizontal = 16.dp).clip(groupedShape(index, state.lessons.size))
+                        .lessonTrail(lesson, from = index == 0, to = index == state.lessons.lastIndex),
+                    containerColor = lessonListColor(),
+                    showRate = !isAlpineGlass(),
                     showNotPaid = state.paidStatus == PaidStatus.PARTLY_PAID && lesson.paidOn == null,
                 )
                 if (index < state.lessons.lastIndex) {
-                    HorizontalDivider(Modifier.padding(horizontal = 32.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    HorizontalDivider(Modifier.padding(start = lessonDividerStart(), end = 32.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 }
             }
         }

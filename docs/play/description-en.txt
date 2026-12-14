@@ -42,6 +42,13 @@ MOMENTS
 • Share photos in a Karvo design, or straight to an Instagram story: try Photobomb, where Kevin pops up in the corner with your photo in his goggles
 • Everything is saved to a Karvo album in your gallery
 
+ATHLETES
+Also coaching a team? Switch on Athletes in Settings:
+• Your squad in sections, your disciplines, training sessions with attendance
+• Videos of each athlete, with slow motion and frame by frame
+• Statistics and a page for every athlete
+• Race results read from the official PDF or a photo of the sheet, with circuit standings
+
 ON YOUR PC AND IPHONE TOO
 Open karvo.rxsas.it on your computer or iPhone and link it by scanning a code. While Karvo is open on your phone, your computer or iPhone shows your lessons, calendar, statistics and badges, and every change you make there is saved on your phone. They talk end-to-end encrypted.
 
@@ -55,7 +62,7 @@ HERE TO HELP
 • A quick tour on the first start shows you around, and What's new tells you what changed after each update
 
 A NEW LOOK
-The night sky at first light over the mountains, with Kevin the penguin for company. Prefer something plainer? Switch to the Classic theme.
+Alpine Glass: frosted glass over the night sky and the mountains, with Kevin the penguin for company. Prefer something plainer? Switch to Alpine Night or Classic.
 
 Everything is free: no Pro plan, no in-app purchases.
 In Italian and English.

@@ -67,6 +67,27 @@ fun WelcomeDialog(onTour: () -> Unit, onSkip: () -> Unit) {
     }
 }
 
+/** Racers just switched on in Settings: Kevin presents the training section and offers its quick tour. */
+@Composable
+fun RacersWelcomeDialog(onTour: () -> Unit, onSkip: () -> Unit) {
+    Dialog(onDismissRequest = onSkip) {
+        Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+            Column(Modifier.padding(24.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Kevin(KevinPose.Athletes, Modifier.size(width = 150.dp, height = 145.dp))
+                Entrance(500) { Text(stringResource(R.string.racers_welcome_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center) }
+                Entrance(580) { Text(stringResource(R.string.racers_welcome_body), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Entrance(660) {
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                        TextButton(onClick = onSkip) { Text(stringResource(R.string.tour_skip)) }
+                        Button(onClick = onTour) { Text(stringResource(R.string.welcome_tour)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** Once after an update: what changed in this version, one line after the other. */
 @Composable
 fun WhatsNewDialog(onDismiss: () -> Unit) {

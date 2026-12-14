@@ -101,6 +101,7 @@ class RestoreViewModel(
             return RestoreResult.ReadError(0)
         }
         val restoredEvents = service.readEvents(fileName) // read now: the safety backup below may rotate this backup away
+        val restoredRacers = service.readRacers(fileName)
         if (backupFirst) {
             try {
                 service.backup(BackupReason.BeforeRestore)
@@ -112,6 +113,7 @@ class RestoreViewModel(
         }
         lessons.replaceAll(source)
         if (restoredEvents != null) events?.replaceAll(restoredEvents) // a pre-3.2 backup has no events file: keep the current events
+        if (restoredRacers != null) service.restoreRacers(restoredRacers) // a backup from before Racers: keep the current Racers page
         return RestoreResult.Done(source.size)
     }
 

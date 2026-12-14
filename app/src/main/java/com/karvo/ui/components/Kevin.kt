@@ -39,6 +39,9 @@ enum class KevinPose(@DrawableRes val head: Int) {
 
     /** Asleep under a little snow: there is nothing here yet. */
     Sleepy(R.drawable.kevin_head_sleepy),
+
+    /** Awake, a slalom course mirrored in his goggles: the Athletes section was just switched on. */
+    Athletes(R.drawable.kevin_head_athletes),
 }
 
 // The drawing is 600 x 580 units, with its top 44 units above zero (VIEW, RISE, BOB and SNOW_LINE in kevin.mjs).

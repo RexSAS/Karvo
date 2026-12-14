@@ -71,11 +71,19 @@ Ski instructors are paid by the hour, and at the end of the month the hours have
 ### 💻 On your PC and iPhone too
 Open **[karvo.rxsas.it](https://karvo.rxsas.it)** on your computer or iPhone and link it by scanning a code. While Karvo is open on your phone, it shows your lessons, calendar, statistics and badges on the big screen, and every change you make there is saved on your phone. Phone and PC talk end-to-end encrypted.
 
+### 🏁 Athletes
+For instructors who also coach a team: switch on *Athletes* in Settings.
+- Your squad, in sections, and your disciplines.
+- Training sessions with attendance and notes; plan them ahead, confirm them on the day.
+- Videos of each athlete, with slow motion and frame-by-frame in Karvo's player, saved in your gallery.
+- Statistics: attendance grid, disciplines, and a page for every athlete.
+- Races: results read from the organisers' PDF or a photo of the sheet, on the phone, with circuit standings and a page for every racer (on one circuit or lifetime).
+
 ### 🛟 Safe and helpful
 - Up to 3 backups inside the app, plus CSV export and import (MasterSki files too).
 - **Report a problem** from Settings: you can follow the answers under *My reports* and reply to them.
 - A **quick tour** on the first start (replay it from Settings), and *What's new* after each update.
-- The *First Light* look, with the night sky over the mountains and Kevin the penguin, or the plainer *Classic* theme.
+- The *Alpine Glass* look, frosted glass over the night sky and the mountains, with Kevin the penguin; or *Alpine Night* or the plainer *Classic* theme.
 - In Italian and English: Karvo follows your phone's language, or you can pick one in Settings.
 
 ## Privacy
@@ -85,6 +93,8 @@ Karvo has no accounts, no analytics and no ads, and keeps no copy of your lesson
 Karvo uses the internet for just two things, and only when you choose them:
 - **Linking a PC**: the data travels end-to-end encrypted through a relay (`link.rxsas.it`) that can't read it and stores none of it.
 - **Report a problem**: your report becomes a public issue on this repository. No lessons are sent.
+
+Reading race results from photos (Athletes) happens on the phone with Google's ML Kit; the photos are never sent, but ML Kit sends Google its own [diagnostic and usage data](https://developers.google.com/ml-kit/android-data-disclosure).
 
 If your phone's Google backup is on, Android includes Karvo's data in it, so your lessons come back on a new phone. The full details are in the [privacy policy](PRIVACY.md).
 
@@ -102,6 +112,7 @@ If your phone's Google backup is on, Android includes Karvo's data in it, so you
 - [x] **Several hourly rates**, each with a name, an amount and a color, picked per lesson (3.8)
 - [x] **Select lessons** to delete them or change their rate, a **season picker on Lessons**, and smoother swipes (3.9)
 - [x] **Your own hour shortcuts** on the new lesson page, added, deleted and reordered by you (3.10)
+- [x] **Alpine Glass** look and the **Athletes** section: sessions, attendance, videos, statistics and race results from PDF or photo (4.0)
 
 ### Ideas
 - [ ] **Repeat a lesson**: log the same student and duration again in one tap.

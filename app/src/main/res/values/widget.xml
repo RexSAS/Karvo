@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <color name="widget_snow">#F2F5FB</color>
     <color name="widget_mist">#A9B4CC</color>
     <color name="widget_gold">#F4C06A</color>
@@ -16,7 +16,7 @@
         <item name="android:maxLines">1</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:textColor">@color/widget_mist</item>
-        <item name="android:textFontWeight">600</item>
+        <item name="android:textFontWeight" tools:targetApi="28">600</item>
         <item name="android:textSize">10sp</item>
     </style>
     <!-- The compare graph's day initials, one seventh of the width each, under their points. -->

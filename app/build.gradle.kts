@@ -20,9 +20,9 @@ android {
         applicationId = "com.karvo"
         minSdk = 26
         targetSdk = 36
-        versionCode = 22
+        versionCode = 23
         // -PversionNameOverride=1.0.9 builds a private test APK that sees the latest release as newer.
-        versionName = (findProperty("versionNameOverride") as String?) ?: "3.10"
+        versionName = (findProperty("versionNameOverride") as String?) ?: "4.0"
     }
 
     signingConfigs {
@@ -50,10 +50,19 @@ android {
 
     // github: sideloaded APK with the in-app updater. play: Play updates the app, so no updater, install or internet permission.
     flavorDimensions += "store"
+    packaging {
+        // PdfBox pulls in Bouncy Castle for encrypted PDFs; its post-quantum tables (~8 MB) are never used.
+        resources.excludes += "org/bouncycastle/pqc/**"
+        // Text recognition's native library is most of the APK: compressed, the download is about half (unpacked once on install).
+        jniLibs.useLegacyPackaging = true
+    }
+
     productFlavors {
         create("github") {
             dimension = "store"
             buildConfigField("boolean", "UPDATER", "true")
+            // One APK for every phone: no x86 copies of the text-recognition library (emulators and a few Chromebooks only). Play splits by ABI itself.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
         create("play") {
             dimension = "store"
@@ -112,6 +121,8 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.video)
     implementation(libs.androidx.camera.view)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.haze)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -123,6 +134,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.okhttp)
     implementation(libs.zxing.core)
+    implementation(libs.pdfbox.android)
+    implementation(libs.mlkit.text.recognition)
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)

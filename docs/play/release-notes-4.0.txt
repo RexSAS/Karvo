@@ -1,0 +1,14 @@
+<en-US>
+• New look, Alpine Glass: frosted glass over the mountains, lessons as a trail down each month
+• Athletes (switch it on in Settings): training sessions with attendance, videos with slow motion, statistics per athlete
+• Races: results read from the official PDF or a photo of the sheet, circuit standings, a page per racer
+• News from Karvo on the Lessons page
+• Lessons, sessions and races open as a summary; the pencil edits them
+</en-US>
+<it-IT>
+• Nuovo look, Alpine Glass: vetro smerigliato sopra le montagne, lezioni come una pista lungo ogni mese
+• Atleti (si attiva nelle Impostazioni): allenamenti con presenze, video con rallentatore, statistiche per atleta
+• Gare: classifiche lette dal PDF ufficiale o da una foto del foglio, classifica del circuito, pagina per atleta
+• Novità di Karvo nella pagina Lezioni
+• Lezioni, allenamenti e gare si aprono come riepilogo; la matita li modifica
+</it-IT>

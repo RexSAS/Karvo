@@ -11,7 +11,22 @@ class TourStateTest {
         t.start()
         val seen = mutableListOf<TourTarget>()
         while (t.current != null) { seen += t.current!!.target; t.next() }
-        assertEquals(TourTarget.entries.toList(), seen)
+        assertEquals(TOUR.map { it.target }, seen)
+    }
+
+    @Test fun everyTargetBelongsToATour() {
+        assertEquals(TourTarget.entries.toSet(), (TOUR + RACERS_TOUR).map { it.target }.toSet())
+    }
+
+    @Test fun racersTourWalksItsOwnStepsOnTheRacersPage() {
+        val t = TourState()
+        t.start(RACERS_TOUR)
+        val seen = mutableListOf<TourStep>()
+        while (t.current != null) { seen += t.current!!; t.next() }
+        assertEquals(RACERS_TOUR, seen)
+        assertEquals(true, seen.all { it.page == 3 })
+        t.start() // the main tour afterwards is the main tour again
+        assertEquals(TOUR.first(), t.current)
     }
 
     @Test fun skipEndsAtOnce() {

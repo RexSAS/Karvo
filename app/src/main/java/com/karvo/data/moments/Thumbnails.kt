@@ -17,6 +17,8 @@ import com.karvo.domain.Moment
  * A bitmap of [moment] no larger than [maxPx] on its long side, upright; null if it can't be read.
  * Blocking: call off the main thread.
  */
+// Android 8–9 moments are file uris (first branch); content uris, and so these newer APIs, only come on Android 10+.
+@android.annotation.SuppressLint("NewApi")
 fun loadMomentBitmap(context: Context, moment: Moment, maxPx: Int): Bitmap? = try {
     val uri = moment.uri
     if (uri.scheme == "file") {

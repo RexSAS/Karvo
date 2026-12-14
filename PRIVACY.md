@@ -1,6 +1,6 @@
 # Karvo privacy policy
 
-*Last updated: 17 November 2026 (deleting reports)* · [Italiano](#informativa-sulla-privacy-di-karvo)
+*Last updated: 14 December 2026 (Athletes)* · [Italiano](#informativa-sulla-privacy-di-karvo)
 
 Karvo is an app for ski instructors to log their lesson hours. It is developed by RexSAS. Karvo has **no accounts, no
 analytics and no ads**, and keeps no copy of your data on any server: everything you enter stays on your phone, unless
@@ -12,6 +12,10 @@ you choose to link a PC (see *Linking a PC*).
   only inside the app on your phone. We never receive them.
 - **Moments**: photos and videos you take with Karvo's camera are saved in your phone's gallery, in a *Karvo* album.
   From there they are handled like any other photo, including your gallery's own cloud backup if you turned it on.
+- **Athletes** (only if you switch it on in Settings): your athletes' names, birth years, sections and notes, your
+  training sessions with attendance, and race results. They are stored only inside the app on your phone. Videos of your
+  athletes are saved in your phone's gallery, in *Movies/Karvo Athletes*, one folder per athlete. The results PDF or
+  the photos of a results sheet you import are kept inside the app with their race.
 - **Backups**: Karvo keeps its automatic and manual backups inside the app's private storage on your phone.
 - **CSV files and shared moments**: when you export a CSV or share a moment, it goes only where you choose to save or
   send it.
@@ -21,7 +25,8 @@ you choose to link a PC (see *Linking a PC*).
 
 ## Permissions
 
-- **Camera and microphone**: only to take moments, and only while the camera screen is open. Sound is recorded only
+- **Camera and microphone**: only to take moments, athletes' videos and photos of race results, and only while
+  Karvo's camera is open. Sound is recorded only
   for videos; if you refuse the microphone, videos are silent.
 - **Fingerprint or face unlock**: handled entirely by Android. Karvo only learns whether the unlock succeeded and never
   sees your fingerprint or face data.
@@ -38,7 +43,13 @@ you choose to link a PC (see *Linking a PC*).
   reports: the reply goes the same way and is public too. A random reply key, kept on your phone (the relay keeps only
   its hash), makes sure only you can reply to your reports. To have a report (and its replies) deleted, write to the
   address under *Changes and contact* with its number or title, and we delete the issue on GitHub.
+- **Reading race results from photos** happens on your phone, with Google's ML Kit text recognition: the photos and
+  the text read from them are never sent. Like all ML Kit libraries, it sends Google diagnostic and usage information
+  about itself (for example the phone model, Android version and how long a reading took), as described in
+  [ML Kit's data disclosure](https://developers.google.com/ml-kit/android-data-disclosure). Results PDFs are read by
+  Karvo itself, offline.
 - The **GitHub version** checks GitHub (`api.github.com`) for a newer release and downloads it if you choose to update.
+- Every morning Karvo downloads its news (`karvo.rxsas.it/announcements.json`), a public file the same for everyone, to show announcements. It sends nothing about you or your data.
   No lesson data is sent; GitHub sees the request like any visit to its website, under the
   [GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
@@ -56,9 +67,10 @@ Settings → Linked PCs.
 
 Unless you link a PC or send a report, your data never leaves your phone, so we can't see, share, sell or delete it for you. You can export it as CSV,
 delete single lessons and moments in the app, or remove everything by uninstalling Karvo (moments in your gallery stay
-until you delete them there). The student names you enter are your responsibility; they stay on your phone.
+until you delete them there). The student names you enter are your responsibility; they stay on your phone. The same goes for your athletes' names,
+birth years and videos, which are often about children: keep and share them only as your club or the parents allow.
 
-Karvo is meant for adult ski instructors and is not directed at children.
+Karvo is meant for adult ski instructors and coaches and is not directed at children.
 
 ## Changes and contact
 
@@ -69,7 +81,7 @@ Questions: **andreafaveri@rxsas.it**
 
 # Informativa sulla privacy di Karvo
 
-*Ultimo aggiornamento: 17 novembre 2026* · [English](#karvo-privacy-policy)
+*Ultimo aggiornamento: 14 dicembre 2026 (Atleti)* · [English](#karvo-privacy-policy)
 
 Karvo è un'app per maestri di sci che registra le ore di lezione. È sviluppata da RexSAS. Karvo **non ha account,
 statistiche d'uso né pubblicità** e non conserva copie dei tuoi dati su alcun server: tutto ciò che inserisci resta sul
@@ -82,6 +94,10 @@ tuo telefono, a meno che tu non scelga di collegare un PC (vedi *Collegare un PC
 - **Momenti**: le foto e i video scattati con la fotocamera di Karvo vengono salvati nella galleria del telefono,
   nell'album *Karvo*. Da lì sono trattati come qualsiasi altra foto, compreso il backup cloud della galleria se l'hai
   attivato.
+- **Atleti** (solo se lo attivi nelle Impostazioni): nomi, anni di nascita, gruppi e note dei tuoi atleti, gli
+  allenamenti con le presenze e i risultati delle gare. Restano solo dentro l'app sul tuo telefono. I video dei tuoi
+  atleti vengono salvati nella galleria del telefono, in *Movies/Karvo Athletes*, una cartella per atleta. Il PDF delle
+  classifiche o le foto del foglio che importi restano dentro l'app insieme alla gara.
 - **Backup**: Karvo conserva i backup automatici e manuali nella memoria privata dell'app sul tuo telefono.
 - **File CSV e momenti condivisi**: quando esporti un CSV o condividi un momento, va solo dove scegli di salvarlo o
   inviarlo.
@@ -91,7 +107,8 @@ tuo telefono, a meno che tu non scelga di collegare un PC (vedi *Collegare un PC
 
 ## Autorizzazioni
 
-- **Fotocamera e microfono**: solo per scattare i momenti, e solo mentre la fotocamera è aperta. L'audio viene registrato
+- **Fotocamera e microfono**: solo per scattare i momenti, i video degli atleti e le foto delle classifiche, e solo
+  mentre la fotocamera di Karvo è aperta. L'audio viene registrato
   solo nei video; se rifiuti il microfono, i video sono muti.
 - **Sblocco con impronta o volto**: gestito interamente da Android. Karvo sa solo se lo sblocco è riuscito e non vede
   mai i dati della tua impronta o del tuo volto.
@@ -109,9 +126,15 @@ tuo telefono, a meno che tu non scelga di collegare un PC (vedi *Collegare un PC
   (il relay ne conserva solo l'hash), fa sì che solo tu possa rispondere alle tue segnalazioni. Per far cancellare una
   segnalazione (e le sue risposte), scrivi all'indirizzo in *Modifiche e contatti* con il suo numero o titolo, e
   cancelliamo la segnalazione su GitHub.
+- **La lettura delle classifiche dalle foto** avviene sul telefono, con il riconoscimento del testo ML Kit di Google:
+  le foto e il testo letto non vengono mai inviati. Come tutte le librerie ML Kit, invia a Google informazioni
+  diagnostiche e di utilizzo su sé stessa (per esempio il modello del telefono, la versione di Android e quanto è durata
+  una lettura), come descritto nella [dichiarazione sui dati di ML Kit](https://developers.google.com/ml-kit/android-data-disclosure).
+  I PDF delle classifiche li legge Karvo da sola, offline.
 - La **versione GitHub** controlla su GitHub (`api.github.com`) se c'è una nuova versione e la scarica se scegli di
   aggiornare. Non viene inviato alcun dato delle lezioni; GitHub vede la richiesta come qualsiasi visita al suo sito,
   secondo la sua [informativa sulla privacy](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+- Ogni mattina Karvo scarica le sue novità (`karvo.rxsas.it/announcements.json`), un file pubblico uguale per tutti, per mostrare gli annunci. Non invia nulla su di te o sui tuoi dati.
 
 ## Collegare un PC
 
@@ -128,9 +151,10 @@ facoltativo; puoi rimuovere un PC in qualsiasi momento da Impostazioni → PC co
 Se non colleghi un PC e non invii segnalazioni, i tuoi dati non lasciano mai il telefono, quindi non possiamo vederli, condividerli, venderli né cancellarli per te.
 Puoi esportarli in CSV, eliminare singole lezioni e momenti nell'app, oppure rimuovere tutto disinstallando Karvo (i
 momenti nella galleria restano finché non li elimini da lì). I nomi degli allievi che inserisci sono sotto la tua
-responsabilità e restano sul tuo telefono.
+responsabilità e restano sul tuo telefono. Lo stesso vale per nomi, anni di nascita e video dei tuoi atleti, spesso
+bambini: conservali e condividili solo come consentono la tua società e i genitori.
 
-Karvo è pensata per maestri di sci adulti e non è rivolta ai bambini.
+Karvo è pensata per maestri di sci e allenatori adulti e non è rivolta ai bambini.
 
 ## Modifiche e contatti
 

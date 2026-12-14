@@ -51,6 +51,11 @@ data class EditLessonUiState(
     val rateId: Long? = null,
     /** Hour shortcuts, in minutes, in the user's order; null until loaded, so the defaults never flash first. */
     val quickPicks: List<Int>? = null,
+    /** An existing lesson's paid day; null = unpaid (or new). */
+    val paidOn: LocalDate? = null,
+    /** All lessons with this student (this one included): how many, and how long in all. */
+    val studentLessons: Int = 0,
+    val studentMinutes: Long = 0,
 ) {
     /** The rate the lesson will be saved with: [rateId] while it exists, else the default. */
     val selectedRateId: Long? get() = (rates.firstOrNull { it.id == rateId } ?: rates.firstOrNull { it.isDefault } ?: rates.firstOrNull())?.id
@@ -118,6 +123,7 @@ class EditLessonViewModel(
                             student = lesson.student,
                             notes = lesson.notes.orEmpty(),
                             rateId = lesson.rateId,
+                            paidOn = lesson.paidOn,
                         )
                     }
                 }
@@ -132,6 +138,8 @@ class EditLessonViewModel(
                 errors = validateLesson(s.student, s.hoursText.toIntOrNull() ?: 0, s.minutesText.toIntOrNull() ?: 0),
                 suggestions = suggestionsFor(s.student),
                 paidMonthNote = paidMonthNoteFor(s.date),
+                studentLessons = withStudent(s.student).size,
+                studentMinutes = withStudent(s.student).sumOf { it.durationMinutes.toLong() },
             )
         }
     }
@@ -143,6 +151,8 @@ class EditLessonViewModel(
             .filter { it.startsWith(prefix, ignoreCase = true) && !it.equals(prefix, ignoreCase = true) }
             .take(MAX_SUGGESTIONS)
     }
+
+    private fun withStudent(name: String) = allLessons.filter { it.student.trim().equals(name.trim(), ignoreCase = true) }
 
     private fun paidMonthNoteFor(date: LocalDate): YearMonth? {
         if (original?.paidOn != null) return null

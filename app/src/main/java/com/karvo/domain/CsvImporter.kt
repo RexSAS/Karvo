@@ -14,7 +14,16 @@ private const val HEADER_V2 = "$HEADER_V1,paid_on"
 class BackupFormatException(val line: Int, message: String) : Exception("Line $line: $message")
 
 /** One CSV record and the line it starts on. */
-private class Record(val line: Int, val fields: List<String>)
+internal class CsvRecord(val line: Int, val fields: List<String>)
+
+/** The file's tables: runs of records split at blank lines (the lessons first; with Racers, its tables follow). */
+internal fun csvTables(text: String): List<List<CsvRecord>> {
+    val tables = mutableListOf<MutableList<CsvRecord>>(mutableListOf())
+    for (r in tokenize(text.removePrefix("\uFEFF"))) {
+        if (r.fields.size == 1 && r.fields[0].isEmpty()) tables += mutableListOf<CsvRecord>() else tables.last() += r
+    }
+    return tables.filterIndexed { i, t -> i == 0 || t.isNotEmpty() }
+}
 
 /**
  * Reads lessons from a Karvo CSV (as written by [lessonsToCsv], optionally with a UTF-8 BOM). Files from
@@ -23,7 +32,7 @@ private class Record(val line: Int, val fields: List<String>)
  * All-or-nothing: any invalid record throws [BackupFormatException]. Returned lessons have id 0.
  */
 fun parseLessonsCsv(text: String, rateId: (String) -> Long? = { null }): List<Lesson> {
-    val records = tokenize(text.removePrefix("﻿"))
+    val records = csvTables(text).first()
     val header = records.firstOrNull()
     val fieldCount = when (header?.fields?.joinToString(",")) {
         CSV_HEADER -> 7
@@ -34,7 +43,7 @@ fun parseLessonsCsv(text: String, rateId: (String) -> Long? = { null }): List<Le
     return records.drop(1).map { toLesson(it, fieldCount).copy(rateId = it.fields.getOrNull(6)?.takeIf(String::isNotBlank)?.let(rateId)) }
 }
 
-private fun toLesson(r: Record, fieldCount: Int): Lesson {
+private fun toLesson(r: CsvRecord, fieldCount: Int): Lesson {
     if (r.fields.size != fieldCount) throw BackupFormatException(r.line, "Expected $fieldCount fields, found ${r.fields.size}")
     val (dateText, studentText, minutesText, _, notesText) = r.fields
     val paidText = r.fields.getOrNull(5).orEmpty()
@@ -60,8 +69,8 @@ private fun toLesson(r: Record, fieldCount: Int): Lesson {
 }
 
 /** RFC 4180 tokenizer: quoted fields may hold commas, doubled quotes and line breaks; CRLF, CR or LF end a record. */
-private fun tokenize(text: String): List<Record> {
-    val records = mutableListOf<Record>()
+private fun tokenize(text: String): List<CsvRecord> {
+    val records = mutableListOf<CsvRecord>()
     val fields = mutableListOf<String>()
     val field = StringBuilder()
     var line = 1
@@ -71,7 +80,7 @@ private fun tokenize(text: String): List<Record> {
 
     fun endRecord() {
         fields += field.toString(); field.clear()
-        records += Record(recordLine, fields.toList()); fields.clear()
+        records += CsvRecord(recordLine, fields.toList()); fields.clear()
     }
 
     while (i < text.length) {

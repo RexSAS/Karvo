@@ -60,9 +60,9 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) takeAddLesson(intent) // not again when the activity is recreated
 
         setContent {
-            val theme by settings.theme.collectAsStateWithLifecycle(initialValue = startTheme ?: ThemeChoice.ALPINE_NIGHT)
+            val theme by settings.theme.collectAsStateWithLifecycle(initialValue = startTheme ?: ThemeChoice.ALPINE_GLASS)
             LaunchedEffect(theme) {
-                if (theme == ThemeChoice.ALPINE_NIGHT) enableAlpineBars() else enableEdgeToEdge()
+                if (theme != ThemeChoice.CLASSIC) enableAlpineBars() else enableEdgeToEdge()
             }
             KarvoTheme(theme) { KarvoNavHost(splashLeaving, addLessonRequests) }
         }

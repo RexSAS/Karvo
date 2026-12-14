@@ -30,6 +30,15 @@ import java.time.ZoneId
 
 private const val ALBUM = "Karvo"
 private const val JPEG_QUALITY = 95
+private const val RACERS_ALBUM = "Karvo Athletes"
+
+/** A racer's name as a gallery folder: characters folders can't hold become spaces; never empty. */
+fun racerFolderName(name: String): String =
+    name.replace(Regex("""[\\/:*?"<>|\u0000-\u001f]"""), " ").replace(Regex("\\s+"), " ").trim().trimStart('.').ifBlank { "Athlete" }
+
+/** A racer video's file name: the date and time it was taken ("2026-12-09 14.32.15.mp4"). */
+fun racerVideoFileName(at: java.time.LocalDateTime): String =
+    at.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss")) + ".mp4"
 
 /**
  * Moments live in the shared gallery's Pictures/Karvo (photos and videos together; older videos in Movies/Karvo) so Google Photos can back them up and they
@@ -152,6 +161,57 @@ class MomentStore(context: Context) {
     } else {
         FileOutputOptions.Builder(File(legacyDir(Environment.DIRECTORY_PICTURES), name("mp4")))
             .setDurationLimitMillis(MAX_VIDEO_MILLIS).build()
+    }
+
+    /**
+     * Racers: a session video of one racer, with no time limit, in the gallery's Movies/Karvo Racers/<racer>/ (each racer
+     * their own folder), named by date and time. Outside Moments' album, so it never shows up among the moments.
+     */
+    fun racerVideoOutput(racer: String, at: java.time.LocalDateTime): OutputOptions {
+        val folder = racerFolderName(racer)
+        val file = racerVideoFileName(at)
+        return if (scoped) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, file)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/$RACERS_ALBUM/$folder")
+            }
+            MediaStoreOutputOptions.Builder(resolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).setContentValues(values).build()
+        } else {
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "$RACERS_ALBUM/$folder").apply { mkdirs() }
+            FileOutputOptions.Builder(File(dir, file)).build()
+        }
+    }
+
+    /**
+     * A renamed racer: moves their videos into Movies/Karvo Racers/<new name>/. Android 10+ moves them in the gallery
+     * (the uri stays); Android 8–9 move the files, so the new uri is returned for each video that moved. A video that
+     * can't be moved (no longer this install's, deleted) stays where it is.
+     */
+    suspend fun moveRacerVideos(uris: List<Uri>, newName: String): Map<Uri, Uri> = withContext(Dispatchers.IO) {
+        val folder = racerFolderName(newName)
+        val moved = mutableMapOf<Uri, Uri>()
+        for (uri in uris) {
+            try {
+                if (uri.scheme == "file") {
+                    val from = File(uri.path!!)
+                    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "$RACERS_ALBUM/$folder").apply { mkdirs() }
+                    val to = File(dir, from.name)
+                    if (from != to && from.renameTo(to)) {
+                        moved[uri] = Uri.fromFile(to)
+                        MediaScannerConnection.scanFile(appContext, arrayOf(from.path, to.path), null, null)
+                        from.parentFile?.takeIf { it.list().isNullOrEmpty() }?.delete()
+                    }
+                } else {
+                    val values = ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/$RACERS_ALBUM/$folder/") }
+                    resolver.update(uri, values, null, null)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Not movable: it keeps its old folder.
+            }
+        }
+        moved
     }
 
     /** Android 8–9: makes a freshly written file show up in the gallery. */

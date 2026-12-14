@@ -16,6 +16,8 @@ import com.karvo.data.MIGRATION_1_2
 import com.karvo.data.MIGRATION_2_3
 import com.karvo.data.MIGRATION_3_4
 import com.karvo.data.MIGRATION_4_5
+import com.karvo.data.migration5To6
+import com.karvo.data.seedDisciplines
 import com.karvo.data.RateRepository
 import kotlinx.coroutines.launch
 import com.karvo.data.RoomEventRepository
@@ -41,6 +43,13 @@ import com.karvo.link.LinkManager
 import com.karvo.link.LinkService
 import com.karvo.link.OkHttpRelaySocketFactory
 import com.karvo.link.Refusal
+import com.karvo.link.racersJson
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import com.karvo.ui.messageRes
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -58,9 +67,15 @@ class AppContainer(context: Context) {
     /** The season Overview and Lessons both show: one choice for the two pills. In memory, so each start is this season. */
     val seasonScope = kotlinx.coroutines.flow.MutableStateFlow<com.karvo.ui.overview.OverviewScope>(com.karvo.ui.overview.OverviewScope.ThisSeason)
 
+    /** In the app's language when the Racers tables are made; from then on they're the user's to rename or delete. */
+    private val defaultDisciplines get() = appContext.resources.getStringArray(R.array.default_disciplines).toList()
+
     private val database: KarvoDatabase by lazy {
         Room.databaseBuilder(appContext, KarvoDatabase::class.java, "karvo.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, migration5To6(defaultDisciplines))
+            .addCallback(object : androidx.room.RoomDatabase.Callback() {
+                override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) = seedDisciplines(db, defaultDisciplines)
+            })
             .build()
     }
 
@@ -89,6 +104,18 @@ class AppContainer(context: Context) {
         }
     }
     val eventRepository: EventRepository by lazy { RoomEventRepository(database.eventDao()) }
+
+    /** The Racers page's example data while the tour runs and there are no sessions yet (never saved); else null. */
+    val racersTourSample: kotlinx.coroutines.flow.Flow<com.karvo.onboarding.RacersSample?> by lazy {
+        kotlinx.coroutines.flow.combine(tourRunning, trainingDao.observeSummaries()) { tour, real ->
+            if (tour && real.isEmpty()) {
+                com.karvo.onboarding.tourSampleRacers(java.time.LocalDate.now(), appContext.resources.getStringArray(com.karvo.R.array.tour_sample_disciplines).toList())
+            } else null
+        }
+    }
+    val racerDao by lazy { database.racerDao() }
+    val trainingDao by lazy { database.trainingDao() }
+    val raceDao by lazy { database.raceDao() }
     val settingsRepository: SettingsRepository by lazy { DataStoreSettingsRepository(dataStore) }
     val rateRepository: RateRepository by lazy {
         RateRepository(database.rateDao()).also { r ->
@@ -127,6 +154,29 @@ class AppContainer(context: Context) {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate +
         CoroutineExceptionHandler { _, e -> android.util.Log.w("KarvoLink", "link task failed", e) })
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun racersForPc() = settingsRepository.racers.flatMapLatest { on ->
+        if (!on) flowOf(null)
+        else combine(racerDao.observeAll(), racerDao.observeDisciplines(), trainingDao.observeSummaries(), trainingDao.observeAttendance(), trainingDao.observeAllVideos(), ::racersJson)
+    }
+
+    /** A piece of a racer video for the PC's player, only while Racers is on; null if the video or its file is gone. */
+    private suspend fun readVideoChunk(id: Long, offset: Long, length: Int): JSONObject? = withContext(Dispatchers.IO) {
+        if (!settingsRepository.racers.first()) return@withContext null
+        val video = trainingDao.getVideo(id) ?: return@withContext null
+        runCatching {
+            appContext.contentResolver.openFileDescriptor(android.net.Uri.parse(video.uri), "r")!!.use { pfd ->
+                java.io.FileInputStream(pfd.fileDescriptor).channel.use { ch ->
+                    val size = ch.size()
+                    val buf = java.nio.ByteBuffer.allocate(minOf(length.toLong(), maxOf(0L, size - offset)).toInt())
+                    ch.position(offset)
+                    while (buf.hasRemaining() && ch.read(buf) > 0) Unit
+                    JSONObject().put("size", size).put("data", android.util.Base64.encodeToString(buf.array(), 0, buf.position(), android.util.Base64.NO_WRAP))
+                }
+            }
+        }.getOrNull()
+    }
+
     private val linkHandler by lazy {
         LinkCommandHandler(lessonRepository, settingsRepository, eventRepository, rateRepository,
             messages = { e: LessonError -> appContext.getString(e.messageRes()) },
@@ -138,7 +188,9 @@ class AppContainer(context: Context) {
                 Refusal.InvalidMonth -> R.string.link_refused_invalid_month
                 Refusal.InvalidData -> R.string.link_refused_invalid_data
                 Refusal.UnknownCommand -> R.string.link_refused_unknown
-            }) }, standardTitle = appContext.getString(R.string.rate_standard))
+                Refusal.VideoGone -> R.string.link_refused_video_gone
+            }) }, standardTitle = appContext.getString(R.string.rate_standard),
+            racers = racersForPc(), videoChunk = ::readVideoChunk)
     }
 
     private val relaySockets by lazy { OkHttpRelaySocketFactory(OkHttpClient.Builder().pingInterval(30, java.util.concurrent.TimeUnit.SECONDS).build()) }
@@ -149,6 +201,12 @@ class AppContainer(context: Context) {
 
     val badgeWatch by lazy { com.karvo.notes.BadgeWatch(appContext, lessonRepository, settingsRepository).also { it.start(appScope) } }
 
+    val trainingReminders by lazy { com.karvo.notes.TrainingReminders(appContext, trainingDao, settingsRepository).also { it.start(appScope) } }
+    val announcements by lazy {
+        com.karvo.notes.Announcements(appContext,
+            if (BuildConfig.DEBUG) "https://karvo.rxsas.it/announcements-test.json" else "https://karvo.rxsas.it/announcements.json",
+            BuildConfig.VERSION_NAME, everyStart = BuildConfig.DEBUG).also { it.start(appScope) }
+    }
     val noteAlarms by lazy { com.karvo.notes.NoteAlarms(appContext, eventRepository, settingsRepository).also { it.start(appScope) } }
 
     val linkManager: LinkManager by lazy {
@@ -157,6 +215,6 @@ class AppContainer(context: Context) {
     }
 
     val backupService: BackupService by lazy {
-        BackupService(BackupStore(File(appContext.filesDir, "backups"), Clock.systemUTC()), lessonRepository, events = eventRepository, rates = rateRepository)
+        BackupService(BackupStore(File(appContext.filesDir, "backups"), Clock.systemUTC()), lessonRepository, events = eventRepository, rates = rateRepository, racers = trainingDao)
     }
 }

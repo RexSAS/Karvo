@@ -13,6 +13,8 @@ import com.karvo.data.backup.BackupService
 import com.karvo.domain.BackupFormatException
 import com.karvo.domain.ImportPlan
 import com.karvo.domain.parseLessonsCsv
+import com.karvo.domain.parseRacersCsv
+import com.karvo.domain.planRacersImport
 import com.karvo.domain.planImport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,9 +29,10 @@ sealed interface ImportState {
     data class Invalid(val line: Int) : ImportState
     data object Empty : ImportState
     data class NothingNew(val total: Int) : ImportState
-    data class Preview(val plan: ImportPlan) : ImportState
+    data class Preview(val plan: ImportPlan, val racers: com.karvo.domain.RacersCsv? = null) : ImportState
     data object Importing : ImportState
-    data class Done(val count: Int) : ImportState
+    /** [sessions] and [racers]: what the Racers tables added. */
+    data class Done(val count: Int, val sessions: Int = 0, val racers: Int = 0) : ImportState
     data object BackupFailed : ImportState
     data object Failed : ImportState
 }
@@ -43,6 +46,7 @@ class ImportViewModel(
     private val backups: BackupService,
     private val reader: TextFileReader,
     private val rates: com.karvo.data.RateRepository? = null,
+    private val racers: com.karvo.data.TrainingDao? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<ImportState>(ImportState.Idle)
@@ -52,12 +56,16 @@ class ImportViewModel(
         _state.value = ImportState.Reading
         viewModelScope.launch {
             _state.value = try {
-                val incoming = parseLessonsCsv(reader.read(uri), com.karvo.domain.Pay(rates?.all().orEmpty())::idOfTitle)
+                val text = reader.read(uri)
+                val incoming = parseLessonsCsv(text, com.karvo.domain.Pay(rates?.all().orEmpty())::idOfTitle)
                 val plan = planImport(lessons.allLessons(), incoming)
+                // The Racers tables, when the file has them: only what's missing is added.
+                val racersIn = racers?.let { parseRacersCsv(text) }
+                val racersPlan = racersIn?.let { planRacersImport(racers!!.snapshot(), it) }?.takeUnless { it.isEmpty }
                 when {
-                    incoming.isEmpty() -> ImportState.Empty
-                    plan.toAdd.isEmpty() -> ImportState.NothingNew(incoming.size)
-                    else -> ImportState.Preview(plan)
+                    incoming.isEmpty() && (racersIn == null || racersIn.isEmpty) -> ImportState.Empty
+                    plan.toAdd.isEmpty() && racersPlan == null -> ImportState.NothingNew(incoming.size)
+                    else -> ImportState.Preview(plan, racersPlan)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -70,7 +78,8 @@ class ImportViewModel(
     }
 
     fun confirm() {
-        val plan = (_state.value as? ImportState.Preview)?.plan ?: return
+        val preview = _state.value as? ImportState.Preview ?: return
+        val plan = preview.plan
         _state.value = ImportState.Importing
         viewModelScope.launch {
             try {
@@ -83,7 +92,8 @@ class ImportViewModel(
             }
             _state.value = try {
                 lessons.addAll(plan.toAdd)
-                ImportState.Done(plan.toAdd.size)
+                preview.racers?.let { racers?.importCsv(it) }
+                ImportState.Done(plan.toAdd.size, preview.racers?.trainings?.size ?: 0, preview.racers?.racers?.size ?: 0)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -100,7 +110,7 @@ class ImportViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as KarvoApp).container
-                ImportViewModel(container.lessonRepository, container.backupService, container.textFileReader, container.rateRepository)
+                ImportViewModel(container.lessonRepository, container.backupService, container.textFileReader, container.rateRepository, container.trainingDao)
             }
         }
     }

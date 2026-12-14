@@ -1,5 +1,16 @@
 package com.karvo.ui.moments
 
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.camera.core.ZoomState
+import androidx.lifecycle.Observer
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
@@ -123,7 +134,14 @@ import kotlinx.coroutines.launch
  * the new moment is shown full screen and the camera closes by itself.
  */
 @Composable
-fun CameraScreen(onClose: () -> Unit) {
+fun CameraScreen(
+    onClose: () -> Unit,
+    // Racers: a racer's session video instead of a moment. Video only, no time limit, tap to start and to stop; saved
+    // where [racerVideo] says, then handed to [onRecorded].
+    racerVideo: (() -> androidx.camera.video.OutputOptions)? = null,
+    onRecorded: (android.net.Uri) -> Unit = {},
+) {
+    val forRacer = racerVideo != null
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val container = remember { (context.applicationContext as KarvoApp).container }
@@ -165,6 +183,15 @@ fun CameraScreen(onClose: () -> Unit) {
     }
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
     var focusAt by remember { mutableStateOf<Offset?>(null) }
+    // The camera's zoom (racer videos zoom by swiping up/down on the picture).
+    var zoom by remember { mutableStateOf<ZoomState?>(null) }
+    DisposableEffect(controller, lifecycleOwner) {
+        val watch = Observer<ZoomState> { zoom = it }
+        controller.zoomState.observe(lifecycleOwner, watch)
+        onDispose { controller.zoomState.removeObserver(watch) }
+    }
+    val currentZoom by rememberUpdatedState(zoom)
+    val haptic = LocalHapticFeedback.current
     val focusRing = remember { Animatable(0f) }
     LaunchedEffect(focusAt) {
         if (focusAt != null) {
@@ -193,7 +220,7 @@ fun CameraScreen(onClose: () -> Unit) {
     // HDR starts on; Night starts off, so daytime action shots stay sharp.
     var hdrOn by remember(isNight) { mutableStateOf(!isNight) }
     // The phone can't run its HDR and video together, so holding for a video switches HDR off first.
-    var videoMode by remember { mutableStateOf(false) }
+    var videoMode by remember { mutableStateOf(forRacer) }
     var videoPending by remember { mutableStateOf(false) }
     val hdrActive = hdrMode != null && hdrOn && !videoMode
     LaunchedEffect(hdrActive, baseSelector, hdrMode) {
@@ -213,7 +240,7 @@ fun CameraScreen(onClose: () -> Unit) {
 
     val zone = rememberZone()
     var today by remember { mutableStateOf<List<Moment>?>(null) }
-    LaunchedEffect(zone) { today = momentsOn(LocalDate.now(zone), store.list(), zone) }
+    LaunchedEffect(zone) { today = if (forRacer) emptyList() else momentsOn(LocalDate.now(zone), store.list(), zone) }
     // The moment the next capture replaces, once the user has picked it; deleted only after the new one is saved.
     var replacing by remember { mutableStateOf<Moment?>(null) }
     val todayMoments = today
@@ -235,6 +262,7 @@ fun CameraScreen(onClose: () -> Unit) {
     }
     fun onSaved(moment: Moment) {
         store.scan(moment.uri)
+        if (forRacer) onRecorded(moment.uri)
         replacing?.let { old -> scope.launch { store.delete(old) } }
         captured = moment
     }
@@ -251,6 +279,7 @@ fun CameraScreen(onClose: () -> Unit) {
     val flash = remember { Animatable(0f) }
     val progress = remember { Animatable(0f) }
     var recording by remember { mutableStateOf<Recording?>(null) }
+    var recordedMs by remember { mutableStateOf(0L) } // the racer video's running time
     val saved = stringResource(R.string.moment_saved)
     fun failed(reason: String?) = context.getString(R.string.moment_failed, reason ?: "?")
 
@@ -300,6 +329,7 @@ fun CameraScreen(onClose: () -> Unit) {
         val audio = AudioConfig.create(granted(Manifest.permission.RECORD_AUDIO))
         val executor = ContextCompat.getMainExecutor(context)
         val listener = androidx.core.util.Consumer<VideoRecordEvent> { event ->
+            if (event is VideoRecordEvent.Status) recordedMs = event.recordingStats.recordedDurationNanos / 1_000_000
             if (event is VideoRecordEvent.Finalize) {
                 recording = null
                 scope.launch { progress.snapTo(0f) }
@@ -313,14 +343,15 @@ fun CameraScreen(onClose: () -> Unit) {
                 }
             }
         }
-        recording = when (val output = store.videoOutput()) {
+        recordedMs = 0
+        recording = when (val output = racerVideo?.invoke() ?: store.videoOutput()) {
             is MediaStoreOutputOptions -> controller.startRecording(output, audio, executor, listener)
             is FileOutputOptions -> controller.startRecording(output, audio, executor, listener)
             else -> null
         }
         if (recording != null) {
             busy = true
-            scope.launch { progress.animateTo(1f, tween(MAX_VIDEO_MILLIS.toInt(), easing = LinearEasing)) }
+            if (!forRacer) scope.launch { progress.animateTo(1f, tween(MAX_VIDEO_MILLIS.toInt(), easing = LinearEasing)) }
         }
     }
 
@@ -369,7 +400,42 @@ fun CameraScreen(onClose: () -> Unit) {
         }
         if (hasCamera) {
             Box(
-                photoFrame.pointerInput(Unit) {
+                photoFrame
+                    .pointerInput(forRacer) {
+                        if (!forRacer) return@pointerInput
+                        val step = 9.dp.toPx() // swipe per 0.1×, like the dial
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val z = currentZoom ?: return@awaitEachGesture
+                            var ratio = z.zoomRatio
+                            var dy = 0f
+                            var zooming = false
+                            var whole = ratio.toInt()
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val pressed = event.changes.filter { it.pressed }
+                                if (pressed.isEmpty()) break
+                                if (pressed.size > 1) {
+                                    zooming = true
+                                    ratio *= event.calculateZoom()
+                                } else {
+                                    dy += pressed[0].positionChange().y
+                                    if (!zooming && kotlin.math.abs(dy) > viewConfiguration.touchSlop) zooming = true
+                                    if (zooming) ratio = z.zoomRatio - dy / step * 0.1f
+                                }
+                                if (zooming) {
+                                    event.changes.forEach { it.consume() }
+                                    ratio = ratio.coerceIn(z.minZoomRatio, z.maxZoomRatio)
+                                    if (ratio.toInt() != whole) {
+                                        whole = ratio.toInt()
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                    controller.setZoomRatio(ratio)
+                                }
+                            }
+                        }
+                    }
+                    .pointerInput(Unit) {
                     detectTapGestures { offset ->
                         val view = previewView ?: return@detectTapGestures
                         val point = view.meteringPointFactory.createPoint(offset.x, offset.y)
@@ -388,11 +454,18 @@ fun CameraScreen(onClose: () -> Unit) {
             }
         }
 
+        // Racer video: the zoom dial, low on the right, showing what swiping up/down on the picture does.
+        if (hasCamera && forRacer) {
+            zoom?.takeIf { it.maxZoomRatio > it.minZoomRatio }?.let { z ->
+                ZoomDial(z.zoomRatio, z.minZoomRatio, z.maxZoomRatio, Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 190.dp))
+            }
+        }
+
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) { Icon(Icons.Filled.Close, stringResource(R.string.close), tint = Color.White) }
                 Spacer(Modifier.weight(1f))
-                if (hdrMode != null) {
+                if (hdrMode != null && !forRacer) {
                     IconButton(onClick = { hdrOn = !hdrOn }, enabled = recording == null) {
                         Icon(
                             when {
@@ -428,6 +501,20 @@ fun CameraScreen(onClose: () -> Unit) {
             )
             Spacer(Modifier.weight(1f))
 
+            // Racer video: the running time, in a red pill.
+            if (forRacer && recording != null) {
+                val s = recordedMs / 1000
+                Text(
+                    "%d:%02d".format(s / 60, s % 60),
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0xFFE53935))
+                        .padding(horizontal = 14.dp, vertical = 4.dp),
+                )
+            }
             message?.let {
                 Text(
                     it,
@@ -444,6 +531,7 @@ fun CameraScreen(onClose: () -> Unit) {
                 stringResource(
                     when {
                         busy && isNight && hdrActive -> R.string.hold_still
+                        forRacer -> R.string.racer_camera_hint
                         else -> R.string.camera_hint
                     },
                 ),
@@ -484,11 +572,16 @@ fun CameraScreen(onClose: () -> Unit) {
                         .semantics {
                             role = Role.Button
                             contentDescription = photoLabel
-                            onClick(photoLabel) { takePhoto(); true }
+                            onClick(photoLabel) { if (!forRacer) takePhoto() else if (recording == null) startVideo() else stopVideo(); true }
                             // Screen readers can't hold: this records a full 10-second clip instead.
                             customActions = listOf(CustomAccessibilityAction(videoLabel) { startVideo(); true })
                         }
-                        .pointerInput(hasCamera) {
+                        .pointerInput(hasCamera, forRacer) {
+                            // Racer videos can run long: a tap starts, another tap stops.
+                            if (forRacer) {
+                                detectTapGestures { if (recording == null) startVideo() else stopVideo() }
+                                return@pointerInput
+                            }
                             awaitEachGesture {
                                 awaitFirstDown()
                                 val released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
@@ -615,3 +708,40 @@ private fun ReplaceChooser(today: List<Moment>, onPick: (Moment) -> Unit, onCanc
 
 /** Time for the camera to drop HDR and get video ready before recording starts. */
 private const val VIDEO_SWITCH_MILLIS = 400L
+
+/**
+ * The zoom dial like a ruler on the right edge: a tick every 0.1× (longer at each 0.5×, longest at each whole ×), sliding
+ * under a fixed gold marker with the zoom beside it ("1.1×"). It only shows the zoom: swiping on the picture sets it.
+ */
+@Composable
+private fun ZoomDial(ratio: Float, min: Float, max: Float, modifier: Modifier = Modifier) {
+    val gold = accentGold()
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            String.format(java.util.Locale.getDefault(), "%.1f×", ratio),
+            color = gold,
+            style = MaterialTheme.typography.labelLarge.copy(shadow = Shadow(Color.Black.copy(alpha = 0.6f), blurRadius = 6f)),
+            modifier = Modifier.padding(end = 6.dp),
+        )
+        Canvas(Modifier.width(24.dp).height(220.dp)) {
+            val step = 9.dp.toPx()
+            val mid = size.height / 2
+            val right = size.width
+            val stroke = 1.5.dp.toPx()
+            for (k in kotlin.math.ceil(min * 10 - 0.001f).toInt()..kotlin.math.floor(max * 10 + 0.001f).toInt()) {
+                val y = mid - (k / 10f - ratio) / 0.1f * step
+                if (y < 0f || y > size.height) continue
+                val fade = 1f - kotlin.math.abs(y - mid) / mid
+                val length = when {
+                    k % 10 == 0 -> 16.dp.toPx()
+                    k % 5 == 0 -> 11.dp.toPx()
+                    else -> 7.dp.toPx()
+                }
+                val alpha = (if (k % 10 == 0) 0.95f else 0.6f) * fade
+                drawLine(Color.White.copy(alpha = alpha), Offset(right - length, y), Offset(right, y), strokeWidth = stroke, cap = StrokeCap.Round)
+            }
+            // The fixed marker the ruler slides under.
+            drawLine(gold, Offset(right - 20.dp.toPx(), mid), Offset(right, mid), strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
+        }
+    }
+}

@@ -1,9 +1,145 @@
 <resources>
-    <string name="app_name">Karvo</string>
+    <string name="app_name" translatable="false">Karvo</string>
 
     <!-- Navigation -->
     <string name="lessons">Lessons</string>
     <string name="overview">Overview</string>
+    <string name="racers">Athletes</string>
+    <string name="racers_hint">Training athletes? Turn this on to discover the features!</string>
+    <string name="trainings_empty">No trainings yet: tap + to add the first one.</string>
+    <string name="racers_sessions">Sessions</string>
+    <string name="racers_statistics">Statistics</string>
+    <string name="races">Races</string>
+    <string name="race">Race</string>
+    <string name="races_empty">No races yet: tap the flag to add one</string>
+    <string name="race_new">New race</string>
+    <string name="race_edit">Race</string>
+    <string name="race_delete">Delete race</string>
+    <string name="race_delete_question">Delete this race?</string>
+    <string name="race_name">Race name</string>
+    <string name="race_name_hint">e.g. Regional giant slalom</string>
+    <string name="race_results">Results</string>
+    <string name="race_from_pdf">PDF</string>
+    <string name="race_from_gallery">Gallery</string>
+    <string name="race_from_camera">Camera</string>
+    <string name="race_reading">Reading the results…</string>
+    <string name="race_next_page">Add pages</string>
+    <string name="race_camera_hint">Shoot each page of the results, then Done</string>
+    <string name="race_camera_done_empty">Done</string>
+    <plurals name="race_camera_done">
+        <item quantity="one">Read %d page</item>
+        <item quantity="other">Read %d pages</item>
+    </plurals>
+    <string name="race_show_original">Show original</string>
+    <string name="race_replace">Replace results</string>
+    <string name="race_replace_title">Read the results again from</string>
+    <string name="race_original_page">%1$d / %2$d</string>
+    <string name="races_no_circuit">No circuit</string>
+    <string name="race_total">Tot</string>
+    <string name="race_photo_check">Read from photos: check your athletes\' lines.</string>
+    <plurals name="race_pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+    <string name="race_import_failed">Couldn\'t read any results here</string>
+    <string name="race_import_hint">Import the results the organisers sent: the PDF, or photos of the sheet (one per page, in order). Everyone\'s placings, times and points come in, your athletes in gold.</string>
+    <string name="race_circuit">Circuit</string>
+    <string name="race_circuit_hint">e.g. Grand Prix Lattebusche: its races add up to standings</string>
+    <string name="race_dns">DNS</string>
+    <string name="race_dnf">DNF</string>
+    <string name="race_dsq">DSQ</string>
+    <string name="standings">Standings</string>
+    <string name="standings_best">best %d°</string>
+    <plurals name="standings_races">
+        <item quantity="one">%d race</item>
+        <item quantity="other">%d races</item>
+    </plurals>
+    <string name="racers_stats_sessions">sessions</string>
+    <string name="racers_stats_racers">athletes</string>
+    <string name="racer_attended">attended</string>
+    <string name="racer_missed">missed</string>
+    <string name="racer_races">races</string>
+    <string name="racer_points">points</string>
+    <string name="racer_points_year">points among %d</string>
+    <string name="racer_points_year_none">no birth year</string>
+    <string name="racer_best">best placing</string>
+    <string name="racer_podiums">podiums</string>
+    <string name="racer_wins">wins</string>
+    <string name="racer_circuits">Circuits</string>
+    <string name="racer_of_n">of %d</string>
+    <string name="racers_home">Back to Races</string>
+    <string name="racer_lifetime">Lifetime stats</string>
+    <string name="racer_open_athlete">Athlete page</string>
+    <string name="racer_attendance">attendance</string>
+    <string name="training_programmed">Planned</string>
+    <string name="training_programmed_note">Planned: attendance is taken on the day.</string>
+    <string name="training_to_confirm">To confirm</string>
+    <string name="training_confirm">Confirm</string>
+    <string name="training_channel">Training reminders</string>
+    <string name="training_reminder_title">Today\'s training</string>
+    <string name="training_reminder_text">Did you forget about today\'s training session? Set the attendance to confirm it.</string>
+    <string name="racer_videos">Videos</string>
+    <string name="video_add">Video</string>
+    <string name="video_who">Who are you filming?</string>
+    <string name="video_delete_question">Delete this video?</string>
+    <string name="video_delete_text">It\'s removed from the gallery too.</string>
+    <string name="video_save_first">Save the session first to add videos.</string>
+    <string name="racer_camera_hint">Tap to start recording, tap again to stop</string>
+    <string name="play_video">Play</string>
+    <string name="pause_video">Pause</string>
+    <string name="video_frames">frames</string>
+    <string name="racers_stats_avg">avg attendance</string>
+    <string name="racers_stats_no_discipline">No discipline</string>
+    <plurals name="delete_trainings_question"><item quantity="one">Delete %d session?</item><item quantity="other">Delete %d sessions?</item></plurals>
+    <plurals name="delete_races_question"><item quantity="one">Delete %d race?</item><item quantity="other">Delete %d races?</item></plurals>
+    <string name="race_change_circuit">Change circuit</string>
+    <string name="training_change_place">Change place</string>
+    <string name="training_change_discipline">Change discipline</string>
+    <string name="training_change_attendance">Change attendance</string>
+    <string name="training_attendance_mixed_hint">Green: there in every selected session. Red: in none. Grey: left as each session has it.</string>
+    <string name="training_new">New training</string>
+    <string name="training_edit">Edit training</string>
+    <string name="training_delete">Delete training</string>
+    <string name="training_delete_question">Delete this training?</string>
+    <string name="training_place">Place</string>
+    <string name="training_no_disciplines">Add disciplines in Setup to pick one here.</string>
+    <string name="training_attendance">Attendance</string>
+    <string name="training_present_count">%1$d/%2$d present</string>
+    <string name="training_present">%d present</string>
+    <string-array name="default_disciplines">
+        <item>Slalom</item>
+        <item>Slalom · free skiing</item>
+        <item>Slalom · training</item>
+        <item>Giant slalom</item>
+        <item>Giant slalom · free skiing</item>
+        <item>Giant slalom · training</item>
+        <item>Super-G</item>
+        <item>Super-G · free skiing</item>
+        <item>Stubbies</item>
+        <item>Ski cross</item>
+    </string-array>
+    <string name="racers_setup">Setup</string>
+    <string name="squad_empty">No athletes yet: add your squad</string>
+    <string name="racer_add">Add athlete</string>
+    <string name="racer_edit">Edit athlete</string>
+    <string name="racer_name">Name</string>
+    <string name="racer_birth_year">Birth year</string>
+    <string name="racer_notes">Notes</string>
+    <string name="racer_section">Section</string>
+    <string name="racer_section_new">New section</string>
+    <string name="racer_section_hint">e.g. Under 14, Masters</string>
+    <string name="racers_no_section">No section</string>
+    <string name="racer_notes_hint">Club, category, skis, parents\' phone…</string>
+    <string name="racer_born">Born %d</string>
+    <string name="racer_options">Options for %s</string>
+    <string name="squad_members">Athletes</string>
+    <string name="disciplines">Disciplines</string>
+    <string name="disciplines_empty">No disciplines yet: add the ones you train</string>
+    <string name="discipline_add">Add discipline</string>
+    <string name="discipline_edit">Edit discipline</string>
+    <string name="discipline_name">Discipline</string>
+    <string name="discipline_hint">Slalom, Giant slalom, Super-G…</string>
+    <string name="squad_delete_question">Delete %s?</string>
     <string name="settings">Settings</string>
 
     <!-- Common -->
@@ -83,6 +219,20 @@
 
     <!-- Edit lesson -->
     <string name="new_lesson">New lesson</string>
+    <string name="lesson">Lesson</string>
+    <string name="training">Session</string>
+    <string name="detail_duration">Duration</string>
+    <string name="detail_rate">Rate</string>
+    <string name="detail_payment">Payment</string>
+    <string name="detail_with_student">With %s so far</string>
+    <string name="detail_present">Present</string>
+    <string name="detail_absent">Absent</string>
+    <string name="detail_planned">Planned</string>
+    <string name="detail_who_came">Who came</string>
+    <string name="detail_racers">Racers</string>
+    <string name="detail_yours">Yours</string>
+    <string name="detail_best">Best placing</string>
+    <string name="detail_your_athletes">Your athletes</string>
     <string name="edit_lesson">Edit lesson</string>
     <string name="delete_lesson">Delete lesson</string>
     <string name="delete_lesson_question">Delete this lesson?</string>
@@ -130,6 +280,7 @@
     <string name="version">Version %1$s</string>
     <string name="theme">Theme</string>
     <string name="theme_alpine_night">Alpine Night</string>
+    <string name="theme_alpine_glass">Alpine Glass</string>
     <string name="theme_classic">Classic</string>
     <string name="language">Language</string>
     <string name="language_system">Phone default</string>
@@ -197,7 +348,7 @@
     </plurals>
     <!-- Import -->
     <string name="import_csv">Import from CSV</string>
-    <string name="import_csv_hint">Add lessons from a Karvo or MasterSki file</string>
+    <string name="import_csv_hint">Add lessons from a Karvo file</string>
     <string name="import_invalid">Can\'t import this file (line %d). Nothing was changed.</string>
     <string name="import_empty">This file has no lessons.</string>
     <plurals name="import_nothing_new">
@@ -329,6 +480,7 @@
     <string name="link_refused_invalid_month">Pick a month from January to December</string>
     <string name="link_refused_invalid_data">The phone couldn\'t read that change</string>
     <string name="link_refused_unknown">Update Karvo on your phone to do this from the PC</string>
+    <string name="link_refused_video_gone">That video is no longer on the phone</string>
     <string name="link_refused_event_gone">That event no longer exists</string>
     <!-- Events -->
     <string name="events">Events</string>
@@ -393,9 +545,10 @@
     </plurals>
     <string name="whats_new_title">What\'s new in %1$s</string>
     <string-array name="whats_new_items">
-        <item>Your own hour shortcuts on the new lesson page: tap + to add one (up to 5).</item>
-        <item>Hold a shortcut to delete it, or drag it to put them in your order.</item>
-        <item>Changing language now reloads Karvo smoothly, without a black screen.</item>
+        <item>A new look, Alpine Glass: frosted glass over the mountains, and your lessons as a trail down each month. The other themes are still in Settings.</item>
+        <item>Athletes: if you coach a team, switch it on in Settings. Training sessions with attendance, videos with slow motion, and statistics for every athlete.</item>
+        <item>Races: read the results from the official PDF or a photo of the sheet, with your athletes in gold, the circuit standings and a page for every racer.</item>
+        <item>Lessons, sessions and races open as a summary: tap the pencil to change them.</item>
     </string-array>
     <string name="play_update_ready_title">Update ready</string>
     <string name="play_update_ready_text">The new version of Karvo is downloaded. Restart now to use it? Your lessons stay as they are.</string>
@@ -455,4 +608,41 @@
     <string name="clear_selection">Clear selection</string>
     <!-- The note on the example lessons shown during the quick tour of an empty app -->
     <string name="tour_sample_note">Example</string>
+    <string name="racers_welcome_title">Athletes is on</string>
+    <string name="racers_welcome_body">Your space as a coach: plan and log training sessions, mark who\'s there, film your athletes and follow their progress, discipline by discipline. Want a quick tour with example data?</string>
+    <string name="tour_racers_add_title">Add a session</string>
+    <string name="tour_racers_add_body">Tap + to log a training session, or to plan one ahead. Let\'s open a new one.</string>
+    <string name="tour_racers_session_title">Planned sessions</string>
+    <string name="tour_racers_session_body">Planned sessions look dashed. On the day, open it, mark who came and confirm it; if you forget, Karvo reminds you at 20:00.</string>
+    <string name="tour_races_add_title">Add a race</string>
+    <string name="tour_races_add_body">On Races, the flag adds a race. Import the results the organisers send: the PDF, photos from the gallery, or shoot each page with the camera. Everyone\'s placing, time and points come in, your athletes in gold.</string>
+    <string name="tour_races_view_title">Races</string>
+    <string name="tour_races_view_body">Races are grouped by circuit: open one for its standings and its races. Each category has a column per birth year, with placings and points among that year.</string>
+    <string name="tour_racers_stats_title">Statistics</string>
+    <string name="tour_racers_stats_body">Sessions, athletes and average attendance at a glance, and how your sessions split across disciplines.</string>
+    <string name="tour_racers_setup_title">Setup</string>
+    <string name="tour_racers_setup_body">Your squad and disciplines live in Setup. Let\'s open it.</string>
+    <string-array name="tour_sample_disciplines">
+        <item>Slalom</item>
+        <item>Giant slalom</item>
+        <item>Super-G</item>
+    </string-array>
+    <string name="import_preview_racers">Athletes: %1$d sessions, %2$d athletes and %3$d disciplines to add.</string>
+    <plurals name="import_preview_races">
+        <item quantity="one">Races: %d race to add, with its results.</item>
+        <item quantity="other">Races: %d races to add, with their results.</item>
+    </plurals>
+    <string name="imported_racers">Athletes: %1$d sessions, %2$d athletes</string>
+    <string name="tour_training_attendance_title">Who\'s there</string>
+    <string name="tour_training_attendance_body">Pick the date, place and discipline, then tap the athletes who came. With sections, they come in foldable groups. With a future date the session is planned, and attendance waits for the day.</string>
+    <string name="tour_training_videos_title">Videos</string>
+    <string name="tour_training_videos_body">Once the session is saved, film each athlete from here (swipe up and down on the camera to zoom). Videos play inside Karvo: swipe down for slow motion, sideways for frame by frame.</string>
+    <string name="tour_stats_grid_title">Attendance</string>
+    <string name="tour_stats_grid_body">Everyone\'s attendance, session by session. Tap an athlete to open their page: their sessions, their videos and their race results.</string>
+    <string name="tour_setup_racers_title">Your athletes</string>
+    <string name="tour_setup_racers_body">Add athletes with +, tap one to edit it, hold one to select several and put them in a section. Renaming an athlete also renames their video folder in the gallery.</string>
+    <string name="tour_setup_disciplines_title">Disciplines</string>
+    <string name="tour_setup_disciplines_body">The disciplines you train, offered when you log a session. Write \" - \" in a name for a dot: Slalom - training becomes Slalom · training.</string>
+    <string name="announcements_channel">Karvo news</string>
+    <string name="announcement_close">Close</string>
 </resources>

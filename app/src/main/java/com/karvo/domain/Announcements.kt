@@ -1,0 +1,61 @@
+package com.karvo.domain
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+
+/** Which Kevin stands next to an announcement on its card ("none": no Kevin). */
+enum class AnnouncementKevin { Idle, Sleepy, Athletes, None }
+
+/** One announcement, already in the phone's language. */
+data class Announcement(
+    val id: String,
+    val title: String?,
+    val text: String,
+    val button: String?,
+    val url: String?,
+    val notify: Boolean,
+    val kevin: AnnouncementKevin,
+    /** A page that opens once when Karvo starts, in place of a card. */
+    val big: Boolean = false,
+)
+
+/**
+ * The announcements of karvo.rxsas.it/announcements.json that this Karvo should show today, in [lang] ("it" or English):
+ * a list of { id, title{en,it}, text{en,it}, button{en,it,url}, notify, big, until "yyyy-mm-dd", below "4.1", kevin }.
+ * A broken file, or a broken entry, shows nothing rather than something wrong.
+ */
+fun parseAnnouncements(json: String, lang: String, version: String, today: LocalDate): List<Announcement> {
+    val list = runCatching { JSONArray(json) }.getOrNull() ?: return emptyList()
+    return (0 until list.length()).mapNotNull { i -> runCatching { list.getJSONObject(i).toAnnouncement(lang, version, today) }.getOrNull() }
+}
+
+private fun JSONObject.toAnnouncement(lang: String, version: String, today: LocalDate): Announcement? {
+    val id = optString("id").ifBlank { return null }
+    val text = optJSONObject("text")?.inLang(lang) ?: return null
+    optString("until").ifBlank { null }?.let { if (today.isAfter(LocalDate.parse(it))) return null }
+    optString("below").ifBlank { null }?.let { if (compareVersions(version, it) >= 0) return null }
+    val button = optJSONObject("button")
+    val url = button?.optString("url")?.takeIf { it.startsWith("https://") }
+    return Announcement(
+        id = id,
+        title = optJSONObject("title")?.inLang(lang),
+        text = text,
+        button = url?.let { button.inLang(lang) },
+        url = url,
+        notify = optBoolean("notify"),
+        kevin = AnnouncementKevin.entries.firstOrNull { it.name.equals(optString("kevin"), ignoreCase = true) } ?: AnnouncementKevin.Idle,
+        big = optBoolean("big"),
+    )
+}
+
+private fun JSONObject.inLang(lang: String): String? =
+    optString(if (lang == "it") "it" else "en").ifBlank { optString("en") }.ifBlank { null }
+
+/** "4.0" vs "4.1": negative, zero or positive, number by number ("4.10" is after "4.9"). */
+fun compareVersions(a: String, b: String): Int {
+    val x = a.split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+    val y = b.split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+    for (i in 0 until maxOf(x.size, y.size)) (x.getOrElse(i) { 0 }).compareTo(y.getOrElse(i) { 0 }).let { if (it != 0) return it }
+    return 0
+}

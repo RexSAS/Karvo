@@ -13,6 +13,7 @@ class BackupService(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val events: com.karvo.data.EventRepository? = null,
     private val rates: com.karvo.data.RateRepository? = null,
+    private val racers: com.karvo.data.TrainingDao? = null,
 ) {
     private suspend fun pay() = com.karvo.domain.Pay(rates?.all().orEmpty())
 
@@ -20,10 +21,15 @@ class BackupService(
         val all = lessons.allLessons()
         val evs = events?.all().orEmpty()
         val pay = pay()
-        return withContext(io) { store.create(reason, all, evs, pay::titleOf) }
+        val racersJson = racers?.snapshot()?.let(::racersToJson)
+        return withContext(io) { store.create(reason, all, evs, pay::titleOf, racersJson) }
     }
 
     suspend fun readEvents(fileName: String): List<com.karvo.data.Event>? = withContext(io) { store.readEvents(fileName) }
+
+    suspend fun readRacers(fileName: String): RacersData? = withContext(io) { store.readRacers(fileName) }
+
+    suspend fun restoreRacers(data: RacersData) { racers?.replaceAll(data) }
 
     suspend fun list(): List<Backup> = withContext(io) { store.list() }
 

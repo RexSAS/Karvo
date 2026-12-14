@@ -37,6 +37,18 @@ class DebugLinkReceiver : BroadcastReceiver() {
                     "count" -> c.lessonRepository.allLessons().size.toString()
                     "event" -> c.eventRepository.add(LocalDate.parse(intent.getStringExtra("date")), intent.getStringExtra("text")!!).toString()
                     "events" -> c.eventRepository.all().joinToString { "${it.date}=${it.text}" }
+                    "ocrResults" -> {
+                        // Photos of a results sheet, read like the race page does: files in this app's external files dir, by name.
+                        val dir = java.io.File(context.getExternalFilesDir(null), intent.getStringExtra("dir") ?: "ocr")
+                        val photos = dir.listFiles().orEmpty().filter { it.isFile }.sortedBy { it.name }.map { android.net.Uri.fromFile(it) }
+                        val glyphs = com.karvo.data.readPhotoGlyphs(context, photos)
+                        java.io.File(dir, "../ocr-glyphs.txt").writeText(glyphs.joinToString("\n") { "${it.page} ${"%.1f".format(it.y)} ${"%.1f".format(it.x)} ${"%.1f".format(it.width)} ${it.text}" })
+                        java.io.File(dir, "../ocr-lines.txt").writeText(com.karvo.domain.glyphLines(glyphs, 3.5f).joinToString("\n") { it.joinToString(" | ") })
+                        val race = com.karvo.domain.parseRaceResults(glyphs, fromPhoto = true)
+                        race?.results?.forEach { Log.i("KarvoLinkDebug", "ROW $it") }
+                        "photos=${photos.size} race=${race?.title}|${race?.discipline}|${race?.place}|${race?.date} rows=${race?.results?.size} by category=" +
+                            race?.results?.groupingBy { it.category }?.eachCount()
+                    }
                     "fireEvent" -> { c.noteAlarms.notifyToday(); "ok" }
                     "fireSeason" -> { c.noteAlarms.postSeasonStart(); "ok" }
                     "badgeAgain" -> { c.badgeWatch.forget(); "ok: this season's badge is notified and celebrated again" }

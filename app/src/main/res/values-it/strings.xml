@@ -2,6 +2,142 @@
     <!-- Navigation -->
     <string name="lessons">Lezioni</string>
     <string name="overview">Panoramica</string>
+    <string name="racers">Atleti</string>
+    <string name="racers_hint">Alleni degli atleti? Attiva questa opzione per scoprire le funzioni!</string>
+    <string name="trainings_empty">Ancora nessun allenamento: tocca + per aggiungere il primo.</string>
+    <string name="racers_sessions">Allenamenti</string>
+    <string name="racers_statistics">Statistiche</string>
+    <string name="races">Gare</string>
+    <string name="race">Gara</string>
+    <string name="races_empty">Ancora nessuna gara: tocca la bandiera per aggiungerne una</string>
+    <string name="race_new">Nuova gara</string>
+    <string name="race_edit">Gara</string>
+    <string name="race_delete">Elimina gara</string>
+    <string name="race_delete_question">Eliminare questa gara?</string>
+    <string name="race_name">Nome della gara</string>
+    <string name="race_name_hint">es. Gigante regionale</string>
+    <string name="race_results">Risultati</string>
+    <string name="race_from_pdf">PDF</string>
+    <string name="race_from_gallery">Galleria</string>
+    <string name="race_from_camera">Fotocamera</string>
+    <string name="race_reading">Lettura dei risultati…</string>
+    <string name="race_next_page">Aggiungi pagine</string>
+    <string name="race_camera_hint">Fotografa ogni pagina della classifica, poi Fatto</string>
+    <string name="race_camera_done_empty">Fatto</string>
+    <plurals name="race_camera_done">
+        <item quantity="one">Leggi %d pagina</item>
+        <item quantity="other">Leggi %d pagine</item>
+    </plurals>
+    <string name="race_show_original">Mostra originale</string>
+    <string name="race_replace">Sostituisci risultati</string>
+    <string name="race_replace_title">Rileggi i risultati da</string>
+    <string name="race_original_page">%1$d / %2$d</string>
+    <string name="races_no_circuit">Senza circuito</string>
+    <string name="race_total">Tot</string>
+    <string name="race_photo_check">Letti dalle foto: controlla le righe dei tuoi atleti.</string>
+    <plurals name="race_pages">
+        <item quantity="one">%d pagina</item>
+        <item quantity="other">%d pagine</item>
+    </plurals>
+    <string name="race_import_failed">Nessun risultato trovato</string>
+    <string name="race_import_hint">Importa la classifica mandata dagli organizzatori: il PDF, o le foto del foglio (una per pagina, in ordine). Arrivano posizioni, tempi e punti di tutti, i tuoi atleti in oro.</string>
+    <string name="race_circuit">Circuito</string>
+    <string name="race_circuit_hint">es. Grand Prix Lattebusche: le sue gare fanno la classifica generale</string>
+    <string name="race_dns">NP</string>
+    <string name="race_dnf">RIT</string>
+    <string name="race_dsq">SQ</string>
+    <string name="standings">Classifica generale</string>
+    <string name="standings_best">migliore %d°</string>
+    <plurals name="standings_races">
+        <item quantity="one">%d gara</item>
+        <item quantity="other">%d gare</item>
+    </plurals>
+    <string name="racers_stats_sessions">allenamenti</string>
+    <string name="racers_stats_racers">atleti</string>
+    <string name="racer_attended">presenze</string>
+    <string name="racer_missed">assenze</string>
+    <string name="racer_races">gare</string>
+    <string name="racer_points">punti</string>
+    <string name="racer_points_year">punti tra i %d</string>
+    <string name="racer_points_year_none">anno sconosciuto</string>
+    <string name="racer_best">miglior piazzamento</string>
+    <string name="racer_podiums">podi</string>
+    <string name="racer_wins">vittorie</string>
+    <string name="racer_circuits">Circuiti</string>
+    <string name="racer_of_n">su %d</string>
+    <string name="racers_home">Torna alle Gare</string>
+    <string name="racer_lifetime">Statistiche di sempre</string>
+    <string name="racer_open_athlete">Pagina atleta</string>
+    <string name="racer_attendance">presenza</string>
+    <string name="training_programmed">Programmato</string>
+    <string name="training_programmed_note">Programmato: le presenze si segnano il giorno stesso.</string>
+    <string name="training_to_confirm">Da confermare</string>
+    <string name="training_confirm">Conferma</string>
+    <string name="training_channel">Promemoria allenamenti</string>
+    <string name="training_reminder_title">Allenamento di oggi</string>
+    <string name="training_reminder_text">Ti sei dimenticato dell\'allenamento di oggi? Segna le presenze per confermarlo.</string>
+    <string name="racer_videos">Video</string>
+    <string name="video_add">Video</string>
+    <string name="video_who">Chi stai riprendendo?</string>
+    <string name="video_delete_question">Eliminare questo video?</string>
+    <string name="video_delete_text">Viene tolto anche dalla galleria.</string>
+    <string name="video_save_first">Salva prima l\'allenamento per aggiungere video.</string>
+    <string name="racer_camera_hint">Tocca per registrare, tocca di nuovo per fermare</string>
+    <string name="play_video">Riproduci</string>
+    <string name="pause_video">Pausa</string>
+    <string name="video_frames">fotogrammi</string>
+    <string name="racers_stats_avg">presenza media</string>
+    <string name="racers_stats_no_discipline">Senza disciplina</string>
+    <plurals name="delete_trainings_question"><item quantity="one">Eliminare %d allenamento?</item><item quantity="other">Eliminare %d allenamenti?</item></plurals>
+    <plurals name="delete_races_question"><item quantity="one">Eliminare %d gara?</item><item quantity="other">Eliminare %d gare?</item></plurals>
+    <string name="race_change_circuit">Cambia circuito</string>
+    <string name="training_change_place">Cambia luogo</string>
+    <string name="training_change_discipline">Cambia disciplina</string>
+    <string name="training_change_attendance">Cambia presenze</string>
+    <string name="training_attendance_mixed_hint">Verde: presente in tutti gli allenamenti selezionati. Rosso: in nessuno. Grigio: resta com\'è in ciascuno.</string>
+    <string name="training_new">Nuovo allenamento</string>
+    <string name="training_edit">Modifica allenamento</string>
+    <string name="training_delete">Elimina allenamento</string>
+    <string name="training_delete_question">Eliminare questo allenamento?</string>
+    <string name="training_place">Luogo</string>
+    <string name="training_no_disciplines">Aggiungi le discipline in Gestione per sceglierne una qui.</string>
+    <string name="training_attendance">Presenze</string>
+    <string name="training_present_count">%1$d/%2$d presenti</string>
+    <string name="training_present">%d presenti</string>
+    <string-array name="default_disciplines">
+        <item>Slalom</item>
+        <item>Slalom · campo libero</item>
+        <item>Slalom · addestramento</item>
+        <item>Gigante</item>
+        <item>Gigante · campo libero</item>
+        <item>Gigante · addestramento</item>
+        <item>Super-G</item>
+        <item>Super-G · campo libero</item>
+        <item>Flipper</item>
+        <item>Ski cross</item>
+    </string-array>
+    <string name="racers_setup">Gestione</string>
+    <string name="squad_empty">Ancora nessun atleta: aggiungi la tua squadra</string>
+    <string name="racer_add">Aggiungi atleta</string>
+    <string name="racer_edit">Modifica atleta</string>
+    <string name="racer_name">Nome</string>
+    <string name="racer_birth_year">Anno di nascita</string>
+    <string name="racer_notes">Note</string>
+    <string name="racer_section">Sezione</string>
+    <string name="racer_section_new">Nuova sezione</string>
+    <string name="racer_section_hint">es. Under 14, Master</string>
+    <string name="racers_no_section">Senza sezione</string>
+    <string name="racer_notes_hint">Sci club, categoria, sci, telefono dei genitori…</string>
+    <string name="racer_born">Nato/a nel %d</string>
+    <string name="racer_options">Opzioni per %s</string>
+    <string name="squad_members">Atleti</string>
+    <string name="disciplines">Discipline</string>
+    <string name="disciplines_empty">Ancora nessuna disciplina: aggiungi quelle che alleni</string>
+    <string name="discipline_add">Aggiungi disciplina</string>
+    <string name="discipline_edit">Modifica disciplina</string>
+    <string name="discipline_name">Disciplina</string>
+    <string name="discipline_hint">Slalom, Gigante, Super-G…</string>
+    <string name="squad_delete_question">Eliminare %s?</string>
     <string name="settings">Impostazioni</string>
 
     <!-- Common -->
@@ -81,6 +217,20 @@
 
     <!-- Edit lesson -->
     <string name="new_lesson">Nuova lezione</string>
+    <string name="lesson">Lezione</string>
+    <string name="training">Allenamento</string>
+    <string name="detail_duration">Durata</string>
+    <string name="detail_rate">Tariffa</string>
+    <string name="detail_payment">Pagamento</string>
+    <string name="detail_with_student">Con %s finora</string>
+    <string name="detail_present">Presenti</string>
+    <string name="detail_absent">Assenti</string>
+    <string name="detail_planned">Programmato</string>
+    <string name="detail_who_came">Chi c\'era</string>
+    <string name="detail_racers">Partecipanti</string>
+    <string name="detail_yours">Tuoi</string>
+    <string name="detail_best">Miglior posto</string>
+    <string name="detail_your_athletes">I tuoi atleti</string>
     <string name="edit_lesson">Modifica lezione</string>
     <string name="delete_lesson">Elimina lezione</string>
     <string name="delete_lesson_question">Eliminare questa lezione?</string>
@@ -128,6 +278,7 @@
     <string name="version">Versione %1$s</string>
     <string name="theme">Tema</string>
     <string name="theme_alpine_night">Alpine Night</string>
+    <string name="theme_alpine_glass">Alpine Glass</string>
     <string name="theme_classic">Classico</string>
     <string name="language">Lingua</string>
     <string name="language_system">Lingua del telefono</string>
@@ -195,7 +346,7 @@
     </plurals>
     <!-- Import -->
     <string name="import_csv">Importa da CSV</string>
-    <string name="import_csv_hint">Aggiungi lezioni da un file Karvo o MasterSki</string>
+    <string name="import_csv_hint">Aggiungi lezioni da un file Karvo</string>
     <string name="import_invalid">Impossibile importare questo file (riga %d). Non è stato modificato nulla.</string>
     <string name="import_empty">Questo file non contiene lezioni.</string>
     <plurals name="import_nothing_new">
@@ -327,6 +478,7 @@
     <string name="link_refused_invalid_month">Scegli un mese da gennaio a dicembre</string>
     <string name="link_refused_invalid_data">Il telefono non ha capito questa modifica</string>
     <string name="link_refused_unknown">Aggiorna Karvo sul telefono per farlo dal PC</string>
+    <string name="link_refused_video_gone">Quel video non è più sul telefono</string>
     <string name="link_refused_event_gone">Quell’evento non esiste più</string>
     <!-- Eventi -->
     <string name="events">Eventi</string>
@@ -391,9 +543,10 @@
     </plurals>
     <string name="whats_new_title">Novità della %1$s</string>
     <string-array name="whats_new_items">
-        <item>Scorciatoie delle ore tutte tue nella pagina della nuova lezione: tocca + per aggiungerne una (fino a 5).</item>
-        <item>Tieni premuta una scorciatoia per eliminarla, o trascinala per metterle nel tuo ordine.</item>
-        <item>Cambiare lingua ora ricarica Karvo senza lo schermo nero.</item>
+        <item>Un nuovo look, Alpine Glass: vetro smerigliato sopra le montagne, e le lezioni come una pista lungo ogni mese. Gli altri temi restano nelle Impostazioni.</item>
+        <item>Atleti: se alleni una squadra, attivalo nelle Impostazioni. Allenamenti con le presenze, video con il rallentatore e statistiche per ogni atleta.</item>
+        <item>Gare: leggi le classifiche dal PDF ufficiale o da una foto del foglio, con i tuoi atleti in oro, la classifica del circuito e una pagina per ogni atleta.</item>
+        <item>Lezioni, allenamenti e gare si aprono come un riepilogo: tocca la matita per modificarli.</item>
     </string-array>
     <string name="play_update_ready_title">Aggiornamento pronto</string>
     <string name="play_update_ready_text">La nuova versione di Karvo è scaricata. Riavviare ora per usarla? Le tue lezioni restano come sono.</string>
@@ -453,4 +606,41 @@
     <string name="clear_selection">Annulla selezione</string>
     <!-- The note on the example lessons shown during the quick tour of an empty app -->
     <string name="tour_sample_note">Esempio</string>
+    <string name="racers_welcome_title">Atleti attivo</string>
+    <string name="racers_welcome_body">Il tuo spazio da allenatore: programma e registra gli allenamenti, segna chi c\'è, filma i tuoi atleti e segui i loro progressi, disciplina per disciplina. Vuoi fare un giro veloce con dati di esempio?</string>
+    <string name="tour_racers_add_title">Aggiungi un allenamento</string>
+    <string name="tour_racers_add_body">Tocca + per registrare un allenamento, o per programmarne uno. Apriamone uno nuovo.</string>
+    <string name="tour_racers_session_title">Allenamenti programmati</string>
+    <string name="tour_racers_session_body">Gli allenamenti programmati sono tratteggiati. Il giorno stesso aprilo, segna chi è venuto e confermalo; se te ne dimentichi, Karvo te lo ricorda alle 20:00.</string>
+    <string name="tour_races_add_title">Aggiungi una gara</string>
+    <string name="tour_races_add_body">Su Gare, la bandierina aggiunge una gara. Importa la classifica degli organizzatori: il PDF, le foto dalla galleria o fotografa ogni pagina. Arrivano posizioni, tempi e punti di tutti, i tuoi atleti in oro.</string>
+    <string name="tour_races_view_title">Gare</string>
+    <string name="tour_races_view_body">Le gare sono raggruppate per circuito: aprine uno per la classifica generale e le sue gare. Ogni categoria ha una colonna per anno di nascita, con posizioni e punti tra i nati di quell\'anno.</string>
+    <string name="tour_racers_stats_title">Statistiche</string>
+    <string name="tour_racers_stats_body">Allenamenti, atleti e presenza media a colpo d\'occhio, e come si dividono gli allenamenti tra le discipline.</string>
+    <string name="tour_racers_setup_title">Gestione</string>
+    <string name="tour_racers_setup_body">La tua squadra e le discipline sono in Gestione. Apriamola.</string>
+    <string-array name="tour_sample_disciplines">
+        <item>Slalom</item>
+        <item>Gigante</item>
+        <item>Super-G</item>
+    </string-array>
+    <string name="import_preview_racers">Atleti: %1$d allenamenti, %2$d atleti e %3$d discipline da aggiungere.</string>
+    <plurals name="import_preview_races">
+        <item quantity="one">Gare: %d gara da aggiungere, con i risultati.</item>
+        <item quantity="other">Gare: %d gare da aggiungere, con i risultati.</item>
+    </plurals>
+    <string name="imported_racers">Atleti: %1$d allenamenti, %2$d atleti</string>
+    <string name="tour_training_attendance_title">Chi c\'è</string>
+    <string name="tour_training_attendance_body">Scegli data, luogo e disciplina, poi tocca gli atleti presenti. Con le sezioni, compaiono in gruppi richiudibili. Con una data futura l\'allenamento è programmato e le presenze aspettano il giorno.</string>
+    <string name="tour_training_videos_title">Video</string>
+    <string name="tour_training_videos_body">Salvato l\'allenamento, filma ogni atleta da qui (scorri su e giù sulla fotocamera per lo zoom). I video si guardano dentro Karvo: scorri in giù per il rallenty, di lato fotogramma per fotogramma.</string>
+    <string name="tour_stats_grid_title">Presenze</string>
+    <string name="tour_stats_grid_body">Le presenze di tutti, allenamento per allenamento. Tocca un atleta per aprire la sua pagina: i suoi allenamenti, i suoi video e i risultati delle gare.</string>
+    <string name="tour_setup_racers_title">I tuoi atleti</string>
+    <string name="tour_setup_racers_body">Aggiungi atleti con +, toccane uno per modificarlo, tienine premuto uno per selezionarne più di uno e metterli in una sezione. Rinominare un atleta rinomina anche la sua cartella video nella galleria.</string>
+    <string name="tour_setup_disciplines_title">Discipline</string>
+    <string name="tour_setup_disciplines_body">Le discipline che alleni, proposte quando registri un allenamento. Scrivi \" - \" in un nome per avere un punto: Slalom - allenamento diventa Slalom · allenamento.</string>
+    <string name="announcements_channel">Novità di Karvo</string>
+    <string name="announcement_close">Chiudi</string>
 </resources>

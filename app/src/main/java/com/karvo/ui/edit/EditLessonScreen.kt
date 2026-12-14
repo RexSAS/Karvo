@@ -1,5 +1,7 @@
 package com.karvo.ui.edit
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.karvo.ui.components.EditAction
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -26,6 +28,14 @@ import androidx.compose.foundation.clickable
 import com.karvo.domain.MAX_DURATION_MINUTES
 import com.karvo.domain.formatDuration
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material.icons.filled.Person
+import com.karvo.ui.components.accentGold
+import com.karvo.ui.components.DetailNotes
+import com.karvo.ui.components.DetailFact
+import com.karvo.ui.components.DetailTile
+import com.karvo.ui.components.DetailTiles
+import com.karvo.ui.components.DetailTitle
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DateRange
@@ -77,6 +87,8 @@ fun EditLessonScreen(lessonId: Long?, onDone: () -> Unit) {
     var showDeleteDialog by remember { mutableStateOf(false) }
     var studentMenuOpen by remember { mutableStateOf(false) }
     var showAddPick by remember { mutableStateOf(false) }
+    // An existing lesson opens to be looked at; the pencil makes it editable.
+    var editing by rememberSaveable { mutableStateOf(lessonId == null) }
     // The suggestions go away with the keyboard (closed with back, or by tapping elsewhere); typing opens them again.
     val keyboardUp = WindowInsets.isImeVisible
     LaunchedEffect(keyboardUp) { if (!keyboardUp) studentMenuOpen = false }
@@ -94,14 +106,15 @@ fun EditLessonScreen(lessonId: Long?, onDone: () -> Unit) {
             TopAppBar(
                 modifier = Modifier.headerFade(), // lists scroll away under it
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                title = { Text(stringResource(if (state.isNew) R.string.new_lesson else R.string.edit_lesson)) },
+                title = { Text(stringResource(if (state.isNew) R.string.new_lesson else if (editing) R.string.edit_lesson else R.string.lesson)) },
                 navigationIcon = {
                     IconButton(onClick = onDone) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
-                    if (!state.isNew) {
+                    if (!editing) EditAction { editing = true }
+                    else if (!state.isNew) {
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete_lesson))
                         }
@@ -118,6 +131,10 @@ fun EditLessonScreen(lessonId: Long?, onDone: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (!editing) {
+                LessonDetails(state)
+                return@Column
+            }
             Box {
                 OutlinedTextField(
                     colors = alpineFieldColors(),
@@ -244,7 +261,7 @@ fun EditLessonScreen(lessonId: Long?, onDone: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Button(
+            if (editing) Button(
                 onClick = { vm.save(onDone) },
                 enabled = state.isValid,
                 modifier = Modifier.fillMaxWidth(),
@@ -319,4 +336,33 @@ fun EditLessonScreen(lessonId: Long?, onDone: () -> Unit) {
             dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+/** A lesson to read: who, when, how long, at which rate, whether it's paid, and the lessons with this student so far. */
+@Composable
+private fun LessonDetails(state: EditLessonUiState) {
+    val locale = Locale.getDefault()
+    DetailTitle(
+        state.student,
+        state.date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", locale)).replaceFirstChar { it.titlecase(locale) },
+    )
+    val minutes = (state.hoursText.toIntOrNull() ?: 0) * 60L + (state.minutesText.toIntOrNull() ?: 0)
+    val rate = state.rates.firstOrNull { it.id == state.selectedRateId }
+    DetailTiles {
+        DetailTile(com.karvo.domain.formatDuration(minutes), stringResource(R.string.detail_duration))
+        if (state.rates.size > 1 && rate != null) DetailTile(rate.title, stringResource(R.string.detail_rate), Color(rate.color))
+        DetailTile(
+            stringResource(if (state.paidOn != null) R.string.paid else R.string.not_paid),
+            state.paidOn?.format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) ?: stringResource(R.string.detail_payment),
+            if (state.paidOn != null) accentGold() else partlyPaidColor(),
+        )
+    }
+    if (state.studentLessons > 0) {
+        DetailFact(
+            Icons.Filled.Person,
+            stringResource(R.string.detail_with_student, state.student),
+            pluralStringResource(R.plurals.lesson_count, state.studentLessons, state.studentLessons) + " · " + com.karvo.domain.formatDuration(state.studentMinutes),
+        )
+    }
+    DetailNotes(stringResource(R.string.notes), state.notes)
 }

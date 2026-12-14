@@ -2,6 +2,26 @@
 
 All notable changes to Karvo are listed here. Versions 1.0–1.3 were released as **MasterSki**.
 
+## [4.0] — 2026-12-14
+
+### Added
+- **Alpine Glass**, the new default look: Alpine Night with frosted glass tiles that blur the sky and the mountains behind them. Lessons lie open on the sky as a **trail** down each month, a dot per lesson in its rate's color; Overview's months are a trail too, blue where paid and gold where something is still owed. A saved theme choice is kept, and Alpine Night and Classic are still in Settings.
+- **Athletes**, for instructors who also coach a team: switch it on in *Settings* and an *Athletes* tab appears between Lessons and Overview, with Kevin and a quick tour of its own.
+  - **Setup**: athletes with name, birth year, notes and a section (hold athletes to put them in one), and your disciplines (10 to start with, renamed or deleted as you like).
+  - **Sessions**: date, place, discipline, attendance (folded by section) and notes. Sessions after today are *Planned*; a session counts once confirmed, and at 20:00 Karvo reminds you about today's one if it isn't. Hold sessions to change or delete several, swipe one left to right to delete it.
+  - **Videos** of each athlete at a session, from Karvo's camera (no time limit, zoom by swiping up and down), saved in *Movies/Karvo Athletes/<name>*. Karvo's player slows down to a tenth (drag down) and steps frame by frame (drag sideways).
+  - **Statistics**: sessions, athletes and average attendance, disciplines as a donut, and an attendance grid; every athlete has their own page with attendance, disciplines, videos and race results.
+  - **Races**: results read from the organisers' **PDF** or from **photos** of the sheet (gallery, or Karvo's sheet camera page by page, read on the phone), with your athletes in gold, placings per birth year with cup points, and **circuit standings**. The original stays with the race to look at again. Tap anyone in the standings for their page: races, points, points among their birth year, best placing, podiums and wins on that circuit, and their lifetime stats (∞). On Races the gold button is a flag, and a Home button next to Back returns to the races list.
+  - Athletes, sessions and races ride along in backups and in CSV export and import.
+- **News from Karvo**: every morning at 07:30 Karvo looks for announcements on karvo.rxsas.it and shows them as a card on Lessons with Kevin (closed for good with ✕), as a page once at start for the important ones, and as a notification when marked so. Nothing about you is sent.
+- Lessons, sessions and races **open as a summary**: big title and date, figure tiles, facts and notes; the pencil makes them editable.
+
+### Changed
+- The keyboard no longer pushes the page up: forms end at the keyboard and *Save* stays reachable.
+- Deleting selected lessons slides them off one after the other.
+- Smoother page changes and a panoramic mountain backdrop that scrolls with the pages; the tab bar has no pill behind the selected tab.
+- The GitHub APK is built for phones only (no x86 copies).
+
 ## [3.10] — 2026-12-09
 
 ### Added

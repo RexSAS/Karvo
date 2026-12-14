@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class FakeSettingsRepository(
     initial: Long? = null,
     zone: String = DEFAULT_TIME_ZONE,
-    theme: ThemeChoice = ThemeChoice.ALPINE_NIGHT,
+    theme: ThemeChoice = ThemeChoice.ALPINE_GLASS,
     seasonStart: Int = DEFAULT_SEASON_START_MONTH,
 ) : SettingsRepository {
     private val seasonStartValue = MutableStateFlow(seasonStart)
@@ -63,4 +63,8 @@ class FakeSettingsRepository(
     private val quickPicksValue = MutableStateFlow(DEFAULT_QUICK_PICKS)
     override val quickPicks: Flow<List<Int>> = quickPicksValue
     override suspend fun setQuickPicks(minutes: List<Int>) { quickPicksValue.value = minutes }
+
+    val racersValue = MutableStateFlow(false)
+    override val racers: Flow<Boolean> = racersValue
+    override suspend fun setRacers(on: Boolean) { racersValue.value = on }
 }

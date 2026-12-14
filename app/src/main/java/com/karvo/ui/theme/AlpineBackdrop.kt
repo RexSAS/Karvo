@@ -1,5 +1,14 @@
 package com.karvo.ui.theme
 
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.HazeState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -30,48 +39,70 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/** The nearest backdrop's scene, for glass tiles to blur; null outside one (e.g. in a dialog). */
+val LocalBackdropHaze = staticCompositionLocalOf<HazeState?> { null }
+
 /** The faint figure drawn above the ridges on a screen. */
 enum class BackdropFigure { Snowboarder, Snowflakes, None }
 
-// Ridge outlines as (x as a fraction of the width, height above the bottom edge in dp): far, middle and near range.
-private val FarRidge = listOf(
+/** How far each range scrolls per page, in screen widths: the nearer, the more (parallax). The pages go 0 to 3. */
+internal const val FarPan = .14f
+internal const val MidPan = .32f
+internal const val NearPan = .55f
+private const val LastPage = 3f
+
+/**
+ * One range as a long landscape: (x in screen widths from the left of the first page, height above the bottom in dp).
+ * The first screen is the familiar ridge; past it the range goes on with new summits (fixed: same every time), far
+ * enough to reach the last page with a margin, so swiping right always shows new mountains coming in.
+ */
+private fun panorama(first: List<Pair<Float, Float>>, pan: Float, seed: Int, valleys: ClosedFloatingPointRange<Float>,
+                     peaks: ClosedFloatingPointRange<Float>, gap: ClosedFloatingPointRange<Float>): List<Pair<Float, Float>> {
+    val random = kotlin.random.Random(seed)
+    fun ClosedFloatingPointRange<Float>.pick() = start + random.nextFloat() * (endInclusive - start)
+    val points = first.toMutableList()
+    val until = 1.3f + LastPage * pan
+    var peak = points[points.size - 1].second < points[points.size - 2].second
+    while (points.last().first < until) {
+        points += (points.last().first + gap.pick()) to (if (peak) peaks else valleys).pick()
+        peak = !peak
+    }
+    return points
+}
+
+internal val FarRidge = panorama(listOf(
     0f to 195f, .078f to 220f, .144f to 202f, .244f to 252f, .311f to 224f, .389f to 268f, .489f to 214f,
     .567f to 240f, .656f to 208f, .75f to 260f, .833f to 224f, .917f to 246f, 1f to 220f,
-)
-private val MidRidge = listOf(
+), FarPan, seed = 11, valleys = 200f..222f, peaks = 238f..270f, gap = .06f..0.11f)
+internal val MidRidge = panorama(listOf(
     0f to 148f, .1f to 182f, .194f to 152f, .306f to 198f, .417f to 146f, .517f to 176f, .628f to 130f, .728f to 170f, .861f to 126f, 1f to 168f,
-)
-private val NearRidge = listOf(
+), MidPan, seed = 23, valleys = 122f..150f, peaks = 165f..205f, gap = .09f..0.14f)
+internal val NearRidge = panorama(listOf(
     0f to 90f, .122f to 118f, .267f to 80f, .417f to 130f, .572f to 74f, .728f to 108f, .867f to 68f, 1f to 96f,
-)
-/** The sunlit side of four far summits: summit, down the left slope, back in. */
-private val Alpenglow = listOf(
-    listOf(.244f to 252f, .183f to 224f, .233f to 232f),
-    listOf(.389f to 268f, .328f to 235f, .378f to 245f),
-    listOf(.75f to 260f, .689f to 228f, .739f to 238f),
-    listOf(.078f to 220f, .033f to 202f, .069f to 208f),
-)
+), NearPan, seed = 37, valleys = 64f..86f, peaks = 100f..135f, gap = .12f..0.17f)
+
+/** The sunlit left side of the far summits taller than their neighbours: summit, down the slope, back in. */
+private val Alpenglow = FarRidge.indices.drop(1).dropLast(1)
+    .filter { FarRidge[it].second > FarRidge[it - 1].second + 15f && FarRidge[it].second > FarRidge[it + 1].second + 15f }
+    .map { i -> FarRidge[i].let { (x, h) -> listOf(x to h, x - .061f to h - 30f, x - .011f to h - 21f) } }
+
 /** Height of the band the ridges are drawn in. */
 private val RidgeBand = 270.dp
 
-private fun DrawScope.at(point: Pair<Float, Float>) = Offset(point.first * size.width, size.height - point.second.dp.toPx())
+private fun Density.at(point: Pair<Float, Float>, size: Size) = Offset(point.first * size.width, size.height - point.second.dp.toPx())
 
-/** One range, moved [shift] pixels to the left. It is drawn a fifth wider on each side, so moving it never opens a gap. */
-private fun DrawScope.ridge(points: List<Pair<Float, Float>>, brush: Brush, shift: Float = 0f) {
-    val path = Path().apply {
-        moveTo(-size.width * .2f, size.height)
-        lineTo(-size.width * .2f, at(points.first()).y)
-        points.forEach { at(it).let { p -> lineTo(p.x, p.y) } }
-        lineTo(size.width * 1.2f, at(points.last()).y)
-        lineTo(size.width * 1.2f, size.height)
-        close()
-    }
-    translate(left = -shift) { drawPath(path, brush) }
+/** One range's whole landscape, with a lead-in a fifth of a screen to the left, so overscrolling never opens a gap. */
+private fun Density.ridgePath(points: List<Pair<Float, Float>>, size: Size) = Path().apply {
+    moveTo(-size.width * .2f, size.height)
+    lineTo(-size.width * .2f, at(points.first(), size).y)
+    points.forEach { at(it, size).let { p -> lineTo(p.x, p.y) } }
+    lineTo(points.last().first * size.width, size.height)
+    close()
 }
 
-/** A ridge's own light: [top] at its highest summit, [bottom] at the bottom edge. */
-private fun DrawScope.ridgeLight(points: List<Pair<Float, Float>>, top: Color, bottom: Color) =
-    Brush.verticalGradient(listOf(top, bottom), startY = size.height - points.maxOf { it.second }.dp.toPx(), endY = size.height)
+/** A ridge's own light: [top] at the first screen's highest summit, [bottom] at the bottom edge. */
+private fun Density.ridgeLight(points: List<Pair<Float, Float>>, size: Size, top: Color, bottom: Color) =
+    Brush.verticalGradient(listOf(top, bottom), startY = size.height - points.filter { it.first <= 1f }.maxOf { it.second }.dp.toPx(), endY = size.height)
 
 /** Star positions as (x, y) fractions of the screen, with opacity; fixed so they never jump. All in the dark upper sky. */
 private val Stars = listOf(
@@ -94,51 +125,53 @@ private fun DrawScope.nightSky() {
     }
 }
 
-/** How far each range moves per page swiped, in dp: the nearer, the more (parallax). */
-private const val FarDrift = 6f
-private const val MidDrift = 12f
-private const val NearDrift = 20f
-
-/** Three ranges for Alpine Night, lighter the farther away; the far summits catch the alpenglow. [drift] is in pages. */
-private fun DrawScope.nightRidges(drift: Float) {
-    val far = (drift * FarDrift).dp.toPx()
-    ridge(FarRidge, ridgeLight(FarRidge, Color(0xFF5D62AC), Color(0xFF2C3478)), far)
-    translate(left = -far) {
-        Alpenglow.forEach { glint ->
-            drawPath(Path().apply { at(glint[0]).let { moveTo(it.x, it.y) }; glint.drop(1).forEach { p -> at(p).let { lineTo(it.x, it.y) } }; close() },
-                Color(0xFFF6B58E), alpha = .62f)
-        }
-    }
-    ridge(MidRidge, ridgeLight(MidRidge, Color(0xFF2B3579), Color(0xFF161E52)), (drift * MidDrift).dp.toPx())
-    ridge(NearRidge, ridgeLight(NearRidge, Color(0xFF151D4C), AlpineNight.Ground), (drift * NearDrift).dp.toPx())
-}
-
 /**
  * The scene behind a screen. Alpine Night: the sky at first light over three ranges. Classic: two
  * faint ridges in the theme colour. Both can add a faint winter-sports [figure]. Purely decorative (hidden from
  * accessibility); [content] is drawn on top and should use transparent containers to let it show.
- * [drift] is how many pages the content has been swiped: the ranges slide a little with it, the near one most.
+ * [drift] is how many pages the content has been swiped: the ranges scroll with it, the near one most.
  */
 @Composable
 fun AlpineBackdrop(figure: BackdropFigure, modifier: Modifier = Modifier, drift: () -> Float = { 0f }, content: @Composable () -> Unit) {
     val tint = MaterialTheme.colorScheme.primary
     val night = isAlpineNight()
     val still = reducedMotion()
+    // Only Alpine Glass blurs the scene (recording it costs a little every frame).
+    val haze = if (isAlpineGlass()) remember { HazeState() } else null
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
+        // The scene is the source the glass tiles above it blur (see AlpineTile).
+        Box(Modifier.fillMaxSize().then(if (haze != null) Modifier.hazeSource(haze) else Modifier).clearAndSetSemantics {}) {
             if (night) Canvas(Modifier.fillMaxSize()) { nightSky() }
-            Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(RidgeBand)) {
-                val pages = if (still) 0f else drift()
-                if (night) {
-                    nightRidges(pages)
-                } else {
-                    ridge(MidRidge, SolidColor(tint.copy(alpha = 0.05f)), (pages * MidDrift).dp.toPx())
-                    ridge(NearRidge, SolidColor(tint.copy(alpha = 0.09f)), (pages * NearDrift).dp.toPx())
-                }
-            }
+            // The ranges: one long landscape each, scrolling with the pages so new mountains come in as you swipe. Paths and
+            // light are built once per size and theme and only slid each frame (new objects every frame stuttered).
+            Spacer(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(RidgeBand).drawWithCache {
+                    val far = ridgePath(FarRidge, size)
+                    val mid = ridgePath(MidRidge, size)
+                    val near = ridgePath(NearRidge, size)
+                    val glints = Alpenglow.map { glint ->
+                        Path().apply { at(glint[0], size).let { moveTo(it.x, it.y) }; glint.drop(1).forEach { p -> at(p, size).let { lineTo(it.x, it.y) } }; close() }
+                    }
+                    val farLight = ridgeLight(FarRidge, size, Color(0xFF5D62AC), Color(0xFF2C3478))
+                    val midLight = if (night) ridgeLight(MidRidge, size, Color(0xFF2B3579), Color(0xFF161E52)) else SolidColor(tint.copy(alpha = 0.05f))
+                    val nearLight = if (night) ridgeLight(NearRidge, size, Color(0xFF151D4C), AlpineNight.Ground) else SolidColor(tint.copy(alpha = 0.09f))
+                    val glintColor = Color(0xFFF6B58E)
+                    onDrawBehind {
+                        val pages = if (still) 0f else drift().coerceIn(-.3f, LastPage + .3f)
+                        if (night) {
+                            translate(left = -pages * FarPan * size.width) {
+                                drawPath(far, farLight)
+                                glints.forEach { drawPath(it, glintColor, alpha = .62f) }
+                            }
+                        }
+                        translate(left = -pages * MidPan * size.width) { drawPath(mid, midLight) }
+                        translate(left = -pages * NearPan * size.width) { drawPath(near, nearLight) }
+                    }
+                },
+            )
             Figure(figure, if (night) AlpineNight.Glacier else tint)
         }
-        content()
+        CompositionLocalProvider(LocalBackdropHaze provides haze) { content() }
     }
 }
 

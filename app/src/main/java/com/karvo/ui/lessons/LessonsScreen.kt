@@ -1,5 +1,13 @@
 package com.karvo.ui.lessons
 
+import androidx.compose.animation.core.EaseOutBack
+import com.karvo.ui.theme.TrailInset
+import com.karvo.ui.theme.trail
+import com.karvo.ui.components.LocalPay
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.draw.drawBehind
+import com.karvo.ui.theme.isAlpineGlass
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.filled.Check
@@ -85,6 +93,10 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import com.karvo.ui.components.slideInPlace
+import com.karvo.ui.components.slideOut
+import com.karvo.ui.components.slideOutMillis
 import androidx.compose.animation.core.animate
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -131,7 +143,12 @@ fun LessonsScreen(
     val list by viewModel.list.collectAsStateWithLifecycle()
     val groupsOrNull = list?.groups
     val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
-    val notesCard: @Composable (Modifier) -> Unit = { m -> com.karvo.ui.events.UpcomingEventsCard(upcoming, onOpenDay, m) }
+    val notesCard: @Composable (Modifier) -> Unit = { m ->
+        androidx.compose.foundation.layout.Column {
+            com.karvo.ui.components.AnnouncementCards(m)
+            com.karvo.ui.events.UpcomingEventsCard(upcoming, onOpenDay, m)
+        }
+    }
     val moments = rememberMoments()
     val zone = rememberZone()
     val momentCounts = remember(moments, zone) { momentCountsByMonth(moments.orEmpty(), zone) }
@@ -167,6 +184,7 @@ fun LessonsScreen(
 
     // Holding a lesson checks it; while any is checked a tap checks or unchecks, and the header acts on them.
     var selectedIds by rememberSaveable { mutableStateOf(emptySet<Long>()) }
+    var leaving by remember { mutableStateOf(emptySet<Long>()) } // deleted lessons, sliding off the screen
     val selecting = selectedIds.isNotEmpty()
     fun toggle(id: Long) { selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id }
     BackHandler(enabled = selecting) { selectedIds = emptySet() }
@@ -182,8 +200,14 @@ fun LessonsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     confirmDeleteSelected = false
-                    viewModel.delete(selectedLessons)
+                    // They slide off the screen first, then go.
+                    val doomed = selectedLessons
+                    leaving = leaving + doomed.map { it.id }
                     selectedIds = emptySet()
+                    switchScope.launch {
+                        delay(slideOutMillis(doomed.size))
+                        viewModel.delete(doomed)
+                    }
                 }) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = { TextButton(onClick = { confirmDeleteSelected = false }) { Text(stringResource(R.string.cancel)) } },
@@ -326,6 +350,7 @@ fun LessonsScreen(
                 // All time: each season starts under its own divider, so where one ends and the next begins stands out.
                 val seasonStart = list?.choice?.takeIf { it.shown == null }?.current?.startMonth
                 var previousSeason: com.karvo.domain.Season? = null
+                val leavingOrder = groups.flatMap { it.lessons }.map { it.id }.filter { it in leaving }
                 groups.forEach { group ->
                     val season = seasonStart?.let { com.karvo.domain.seasonOf(group.month.atDay(1), it) }
                     if (season != null && season != previousSeason) {
@@ -359,9 +384,16 @@ fun LessonsScreen(
                         }
                     }
                     itemsIndexed(group.lessons, key = { _, lesson -> lesson.id }) { index, lesson ->
+                      Column(
+                        Modifier
+                            .animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = slideInPlace)
+                            .slideOut(leavingOrder.indexOf(lesson.id).takeIf { it >= 0 }),
+                      ) {
                         SwipeToDeleteRow(
                             lesson,
                             shape = groupedShape(index, group.lessons.size),
+                            trailFrom = index == 0,
+                            trailTo = index == group.lessons.lastIndex,
                             onDelete = { delete(lesson) },
                             onClick = { if (selecting) toggle(lesson.id) else onEdit(lesson.id) },
                             onLongClick = { toggle(lesson.id) },
@@ -370,10 +402,11 @@ fun LessonsScreen(
                         )
                         if (index < group.lessons.lastIndex) {
                             HorizontalDivider(
-                                Modifier.padding(horizontal = 32.dp),
+                                Modifier.padding(start = if (isAlpineGlass()) 32.dp + TrailInset else 32.dp, end = 32.dp),
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                             )
                         }
+                      }
                     }
                 }
             }
@@ -401,6 +434,9 @@ private fun SeasonDivider(label: String) {
 private fun SwipeToDeleteRow(
     lesson: Lesson,
     shape: Shape,
+    /** Alpine Glass: the month's trail starts at this row (first lesson) / ends at it (last lesson). */
+    trailFrom: Boolean,
+    trailTo: Boolean,
     onDelete: () -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -454,21 +490,50 @@ private fun SwipeToDeleteRow(
         if (pressed && !selecting) tween(holdMs, easing = LinearOutSlowInEasing) else spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium),
         label = "hold",
     )
+    val isGlassRow = isAlpineGlass()
     Box(Modifier.padding(horizontal = 16.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape).onSizeChanged { width = it.width }) {
-        Box(
-            Modifier.matchParentSize().background(MaterialTheme.colorScheme.error).padding(horizontal = 20.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.onError)
+        // How far the swipe is toward deleting (1 = letting go deletes).
+        val toDelete = { (drag / (width * 0.4f)).coerceIn(0f, 1f) }
+        // A vivid red: the theme's error colour is a soft salmon on the night sky.
+        val deleteRed = Color(0xFFFF3B3B)
+        if (isGlassRow) {
+            // Alpine Glass: no red block; a red bin pops out on the left as the row slides away.
+            Box(Modifier.matchParentSize().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterStart) {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = stringResource(R.string.delete),
+                    tint = deleteRed,
+                    modifier = Modifier.size(28.dp).graphicsLayer {
+                        val p = toDelete()
+                        alpha = p
+                        val grow = 0.3f + 0.7f * EaseOutBack.transform(p)
+                        scaleX = grow; scaleY = grow
+                    },
+                )
+            }
+        } else {
+            Box(
+                Modifier.matchParentSize().background(MaterialTheme.colorScheme.error).padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.onError)
+            }
         }
+        val glass = isAlpineGlass()
+        // The lesson's rate colour (the default rate's when it has none); glacier blue when there are no rates.
+        val trailColor = LocalPay.current.rateOf(lesson)?.let { Color(it.color) } ?: MaterialTheme.colorScheme.primary
         Box(
             Modifier
                 .offset { IntOffset(drag.roundToInt(), 0) }
+                // Alpine Glass: open on the sky; swiping it away turns its dot and line red.
+                .then(if (glass) Modifier.trail(trailColor, trailFrom, trailTo, toward = deleteRed, amount = toDelete) else Modifier)
                 .then(if (selecting) Modifier else swipe), // no swipe-to-delete while selecting
         ) {
-            val tile = tileColor()
+            val tile = if (glass) Color.Transparent else tileColor()
             LessonRow(
                 lesson,
+                modifier = if (glass) Modifier.padding(start = TrailInset) else Modifier,
+                showRate = !glass,
                 onClick = onClick,
                 onLongClick = onLongClick,
                 selecting = selecting,
@@ -479,3 +544,4 @@ private fun SwipeToDeleteRow(
         }
     }
 }
+

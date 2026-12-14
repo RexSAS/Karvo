@@ -160,4 +160,35 @@ class LinkCommandHandlerTest {
         assertEquals(listOf("phone", "Meeting"), ev.events.value.map { it.text })
         assertEquals("InvalidData", runCatching { h.handle("restoreAll", JSONObject().put("lessons", JSONArray()).put("events", JSONArray().put(JSONObject().put("date", "nope").put("text", "x")))) }.exceptionOrNull()?.message)
     }
+
+    @Test
+    fun `snapshot carries the racers only while they are on`() = runTest {
+        assertTrue(!handler.snapshots().first().has("racers"))
+        val r = racersJson(
+            listOf(com.karvo.data.Racer(id = 7, name = "Kevin", birthYear = 2012)),
+            listOf(com.karvo.data.Discipline(id = 1, name = "Slalom")),
+            listOf(com.karvo.data.TrainingSummary(3, LocalDate.parse("2026-12-01"), "Bormio", "Slalom", present = 1, confirmed = true)),
+            listOf(com.karvo.data.Attendance(3, 7)),
+        )
+        val h = LinkCommandHandler(lessons, settings, events, rates, { it.name }, { it.name }, racers = kotlinx.coroutines.flow.flowOf(r))
+        val got = h.snapshots().first().getJSONObject("racers")
+        assertEquals("Kevin", got.getJSONArray("squad").getJSONObject(0).getString("name"))
+        assertEquals("Slalom", got.getJSONArray("disciplines").getString(0))
+        val s = got.getJSONArray("sessions").getJSONObject(0)
+        assertEquals("2026-12-01", s.getString("date"))
+        assertEquals(7L, s.getJSONArray("present").getLong(0))
+    }
+
+    @Test
+    fun `videoChunk streams by id within the chunk limit`() = runTest {
+        val h = LinkCommandHandler(lessons, settings, events, rates, { it.name }, { it.name },
+            videoChunk = { id, offset, length -> if (id == 5L) JSONObject().put("size", 10).put("data", "AA==").put("at", offset).put("n", length) else null })
+        val got = h.handle("videoChunk", JSONObject().put("id", 5).put("offset", 4).put("length", VIDEO_CHUNK))!!
+        assertEquals(4L, got.getLong("at"))
+        assertEquals("VideoGone", runCatching { h.handle("videoChunk", JSONObject().put("id", 6).put("offset", 0).put("length", 10)) }.exceptionOrNull()?.message)
+        assertEquals("InvalidData", runCatching { h.handle("videoChunk", JSONObject().put("id", 5).put("offset", 0).put("length", VIDEO_CHUNK + 1)) }.exceptionOrNull()?.message)
+        assertEquals("InvalidData", runCatching { h.handle("videoChunk", JSONObject().put("id", 5).put("offset", -1).put("length", 10)) }.exceptionOrNull()?.message)
+        // A phone without a reader (the default) refuses: nothing to stream.
+        assertEquals("VideoGone", runCatching { handler.handle("videoChunk", JSONObject().put("id", 5).put("offset", 0).put("length", 10)) }.exceptionOrNull()?.message)
+    }
 }

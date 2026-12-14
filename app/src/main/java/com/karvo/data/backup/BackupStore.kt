@@ -13,6 +13,7 @@ import java.time.LocalDate
 
 const val MAX_BACKUPS = 3
 private const val EVENTS_SUFFIX = ".events.json"
+private const val RACERS_SUFFIX = ".racers.json"
 
 sealed interface BackupReason {
     data object Manual : BackupReason
@@ -56,7 +57,7 @@ class BackupStore(private val dir: File, private val clock: Clock) {
     }
 
     /** Writes a new backup atomically (temp file, then rename), then deletes the oldest beyond [MAX_BACKUPS]. */
-    fun create(reason: BackupReason, lessons: List<Lesson>, events: List<com.karvo.data.Event> = emptyList(), rateTitle: (Lesson) -> String = { "" }): Backup {
+    fun create(reason: BackupReason, lessons: List<Lesson>, events: List<com.karvo.data.Event> = emptyList(), rateTitle: (Lesson) -> String = { "" }, racersJson: String? = null): Backup {
         if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Can't create $dir")
         // Always newer than every existing backup, even if the clock went backwards; otherwise the
         // rotation below would treat the new backup as the oldest and delete it straight away.
@@ -72,12 +73,22 @@ class BackupStore(private val dir: File, private val clock: Clock) {
             side.writeText(org.json.JSONArray(events.map { JSONObject().put("date", it.date.toString()).put("text", it.text) }).toString(), Charsets.UTF_8)
             if (!side.renameTo(File(dir, name + EVENTS_SUFFIX))) { side.delete(); tmp.delete(); throw IOException("Can't save backup $name") }
         }
+        // The Racers page, in its own sidecar the same way (none: a backup from before Racers, which keeps them as they are).
+        if (racersJson != null) {
+            val side = File(dir, "$name$RACERS_SUFFIX.tmp")
+            side.writeText(racersJson, Charsets.UTF_8)
+            if (!side.renameTo(File(dir, name + RACERS_SUFFIX))) {
+                side.delete(); tmp.delete(); File(dir, name + EVENTS_SUFFIX).delete()
+                throw IOException("Can't save backup $name")
+            }
+        }
         if (!tmp.renameTo(File(dir, name))) {
             tmp.delete()
             File(dir, name + EVENTS_SUFFIX).delete()
+            File(dir, name + RACERS_SUFFIX).delete()
             throw IOException("Can't save backup $name")
         }
-        list().drop(MAX_BACKUPS).forEach { File(dir, it.fileName).delete(); File(dir, it.fileName + EVENTS_SUFFIX).delete() }
+        list().drop(MAX_BACKUPS).forEach { File(dir, it.fileName).delete(); File(dir, it.fileName + EVENTS_SUFFIX).delete(); File(dir, it.fileName + RACERS_SUFFIX).delete() }
         return Backup(name, Instant.ofEpochMilli(millis), reason, lessons.size)
     }
 
@@ -90,6 +101,13 @@ class BackupStore(private val dir: File, private val clock: Clock) {
         if (!f.exists()) null else org.json.JSONArray(f.readText(Charsets.UTF_8)).let { a ->
             (0 until a.length()).map { a.getJSONObject(it).let { o -> com.karvo.data.Event(date = LocalDate.parse(o.getString("date")), text = o.getString("text")) } }
         }
+    } catch (_: Exception) {
+        null
+    }
+
+    /** The backup's Racers page; null for a backup without one (made before Racers) or a damaged one. */
+    fun readRacers(fileName: String): RacersData? = try {
+        File(dir, fileName + RACERS_SUFFIX).takeIf { it.exists() }?.let { racersFromJson(it.readText(Charsets.UTF_8)) }
     } catch (_: Exception) {
         null
     }

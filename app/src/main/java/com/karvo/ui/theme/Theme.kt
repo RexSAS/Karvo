@@ -106,7 +106,7 @@ fun bigDuration(text: String, unitColor: Color): AnnotatedString = buildAnnotate
 fun KarvoTheme(choice: ThemeChoice, content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     val colors = when {
-        choice == ThemeChoice.ALPINE_NIGHT -> AlpineNightColors
+        choice != ThemeChoice.CLASSIC -> AlpineNightColors
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)

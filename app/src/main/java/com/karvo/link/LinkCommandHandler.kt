@@ -13,13 +13,19 @@ import com.karvo.domain.planImport
 import com.karvo.domain.validateLesson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import com.karvo.data.Attendance
+import com.karvo.data.Discipline
+import com.karvo.data.Racer
+import com.karvo.data.TrainingSummary
+import com.karvo.data.TrainingVideo
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.YearMonth
 
 /** Why the phone refused a PC command (shown on the PC in the phone's language). */
-enum class Refusal { LessonGone, EventGone, PhoneNotEmpty, InvalidRate, InvalidMonth, InvalidData, UnknownCommand }
+enum class Refusal { LessonGone, EventGone, PhoneNotEmpty, InvalidRate, InvalidMonth, InvalidData, UnknownCommand, VideoGone }
 
 class CommandRefused(message: String) : Exception(message)
 
@@ -27,6 +33,22 @@ fun Lesson.toJson(): JSONObject = JSONObject()
     .put("id", id).put("date", date.toString()).put("durationMinutes", durationMinutes).put("student", student)
     .put("notes", notes ?: JSONObject.NULL).put("paidOn", paidOn?.toString() ?: JSONObject.NULL)
     .put("rateId", rateId ?: JSONObject.NULL)
+
+/** The most a PC asks for in one videoChunk: base64 of it plus the frame stays under the relay's 1 MB. */
+const val VIDEO_CHUNK = 512 * 1024
+
+/** The Racers page for the PC (read-only there): squad, disciplines, sessions with who was present, and the videos' list (streamed on request). */
+fun racersJson(squad: List<Racer>, disciplines: List<Discipline>, sessions: List<TrainingSummary>, attendance: List<Attendance>, videos: List<TrainingVideo> = emptyList()): JSONObject {
+    val present = attendance.groupBy({ it.trainingId }, { it.racerId })
+    return JSONObject()
+        .put("squad", JSONArray(squad.map { JSONObject().put("id", it.id).put("name", it.name).put("birthYear", it.birthYear ?: JSONObject.NULL).put("notes", it.notes) }))
+        .put("disciplines", JSONArray(disciplines.map { it.name }))
+        .put("sessions", JSONArray(sessions.map {
+            JSONObject().put("id", it.id).put("date", it.date.toString()).put("place", it.place).put("discipline", it.discipline)
+                .put("confirmed", it.confirmed).put("present", JSONArray(present[it.id].orEmpty()))
+        }))
+        .put("videos", JSONArray(videos.map { JSONObject().put("id", it.id).put("racerId", it.racerId).put("trainingId", it.trainingId).put("takenAt", it.takenAt) }))
+}
 
 fun Rate.toJson(): JSONObject = JSONObject()
     .put("id", id).put("title", title).put("cents", cents).put("color", color).put("isDefault", isDefault)
@@ -44,6 +66,10 @@ class LinkCommandHandler(
     private val refusal: (Refusal) -> String,
     /** Title of the rate a pre-3.8 PC creates when it sets its one rate. */
     private val standardTitle: String = "Standard",
+    /** [racersJson] while Racers is on in Settings, null while it's off (the PC then shows no trainer view). */
+    private val racers: Flow<JSONObject?> = flowOf(null),
+    /** Bytes of a racer video: {size, data (base64)} from [offset], at most [length]; null when it's gone or Racers is off. */
+    private val videoChunk: suspend (id: Long, offset: Long, length: Int) -> JSONObject? = { _, _, _ -> null },
 ) {
     private fun refuse(r: Refusal): Nothing = throw CommandRefused(refusal(r))
 
@@ -140,6 +166,13 @@ class LinkCommandHandler(
                 if (id == 0L || !events.update(e.copy(id = id))) refuse(Refusal.EventGone)
             }
             "deleteEvent" -> if (!events.delete(args.optLong("id", -1))) refuse(Refusal.EventGone)
+            // Streaming a racer video to the PC (it keeps nothing): read-only, by id, never a path.
+            "videoChunk" -> {
+                val offset = args.optLong("offset", -1)
+                val length = args.optInt("length", 0)
+                if (offset < 0 || length !in 1..VIDEO_CHUNK) refuse(Refusal.InvalidData)
+                return videoChunk(args.optLong("id", -1), offset, length) ?: refuse(Refusal.VideoGone)
+            }
             else -> refuse(Refusal.UnknownCommand)
         }
         return null
@@ -155,5 +188,5 @@ class LinkCommandHandler(
             .put("rateCents", rateList.firstOrNull { it.isDefault }?.cents ?: JSONObject.NULL)
             .put("seasonStartMonth", seasonStart).put("timeZoneId", zone)
             .put("events", JSONArray(evs.map { JSONObject().put("id", it.id).put("date", it.date.toString()).put("text", it.text) }))
-    }
+    }.let { base -> combine(base, racers) { json, r -> if (r != null) json.put("racers", r) else json } }
 }

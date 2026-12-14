@@ -7,6 +7,7 @@ goggles with two reflection bars, a strap, and a round beak under the lens. He c
 |---|---|---|
 | **Idle** | Welcome (first open) | `kevin-idle.svg` |
 | **Sleepy** | Empty pages (no lessons yet) | `kevin-sleepy.svg` |
+| **Athletes** | Athletes switched on in Settings (a slalom course in his goggles) | `kevin-athletes.svg` |
 
 `kevin.mjs` is the one drawing behind every export. Change Kevin there, then run:
 

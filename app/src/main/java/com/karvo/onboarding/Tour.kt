@@ -76,10 +76,13 @@ import com.karvo.R
 import kotlinx.coroutines.delay
 
 /** The buttons the quick tour points at; screens mark them with [tourTarget]. */
-enum class TourTarget { AddLesson, Search, Calendar, Camera, Season, Badges, Students, Rate, Backups, LinkedPcs, Report }
+enum class TourTarget { AddLesson, Search, Calendar, Camera, Season, Badges, Students, Rate, Backups, LinkedPcs, Report, RacersAdd, RacersSession, RacesAdd, RacesView, RacersView, RacersSetup, TrainingAttendance, TrainingVideos, StatsGrid, SetupRacers, SetupDisciplines }
 
-/** One step: the home tab it lives on (0 lessons, 1 overview, 2 settings), what it highlights and what it says. */
-data class TourStep(val target: TourTarget, val page: Int, @StringRes val title: Int, @StringRes val body: Int)
+/** One step: the home tab it lives on (0 lessons, 1 overview, 2 settings, 3 racers), what it highlights and what it says. */
+data class TourStep(val target: TourTarget, val page: Int, @StringRes val title: Int, @StringRes val body: Int, val screen: TourScreen = TourScreen.Home)
+
+/** Where a step happens beyond its home tab: the tab itself, Racers' Races or Statistics view, the new-session page or Setup. */
+enum class TourScreen { Home, Races, Statistics, NewTraining, Setup }
 
 val TOUR = listOf(
     TourStep(TourTarget.AddLesson, 0, R.string.tour_add_title, R.string.tour_add_body),
@@ -95,23 +98,42 @@ val TOUR = listOf(
     TourStep(TourTarget.Report, 2, R.string.tour_report_title, R.string.tour_report_body),
 )
 
+/** The Racers tour, offered when Racers is switched on in Settings. */
+val RACERS_TOUR = listOf(
+    TourStep(TourTarget.RacersAdd, 3, R.string.tour_racers_add_title, R.string.tour_racers_add_body),
+    TourStep(TourTarget.TrainingAttendance, 3, R.string.tour_training_attendance_title, R.string.tour_training_attendance_body, TourScreen.NewTraining),
+    TourStep(TourTarget.TrainingVideos, 3, R.string.tour_training_videos_title, R.string.tour_training_videos_body, TourScreen.NewTraining),
+    TourStep(TourTarget.RacersSession, 3, R.string.tour_racers_session_title, R.string.tour_racers_session_body),
+    TourStep(TourTarget.RacesAdd, 3, R.string.tour_races_add_title, R.string.tour_races_add_body, TourScreen.Races),
+    TourStep(TourTarget.RacesView, 3, R.string.tour_races_view_title, R.string.tour_races_view_body, TourScreen.Races),
+    TourStep(TourTarget.RacersView, 3, R.string.tour_racers_stats_title, R.string.tour_racers_stats_body, TourScreen.Statistics),
+    TourStep(TourTarget.StatsGrid, 3, R.string.tour_stats_grid_title, R.string.tour_stats_grid_body, TourScreen.Statistics),
+    TourStep(TourTarget.RacersSetup, 3, R.string.tour_racers_setup_title, R.string.tour_racers_setup_body, TourScreen.Statistics),
+    TourStep(TourTarget.SetupRacers, 3, R.string.tour_setup_racers_title, R.string.tour_setup_racers_body, TourScreen.Setup),
+    TourStep(TourTarget.SetupDisciplines, 3, R.string.tour_setup_disciplines_title, R.string.tour_setup_disciplines_body, TourScreen.Setup),
+)
+
 class TourState {
     var index by mutableStateOf<Int?>(null)
         private set
     /** Each target's real position, also while it is off screen (not clipped to the screen). */
     val bounds = mutableStateMapOf<TourTarget, Rect>()
-    val current: TourStep? get() = index?.let(TOUR::getOrNull)
+    /** The running tour's steps: [TOUR], or [RACERS_TOUR]. */
+    var steps: List<TourStep> = TOUR
+        private set
+    val current: TourStep? get() = index?.let(steps::getOrNull)
     /** False while the step's tab and scroll are still moving: the highlight and the card wait for the target to rest. */
     var settled by mutableStateOf(false)
     /** True when the current step is on another tab than the step before (the pager must settle first). */
     var pageChanged = true
         private set
-    fun start() { pageChanged = true; settled = false; index = 0 }
+    fun start(steps: List<TourStep> = TOUR) { this.steps = steps; pageChanged = true; settled = false; index = 0 }
     fun next() {
-        val from = current?.page
+        val from = current
         settled = false
-        index = index?.let { if (it + 1 < TOUR.size) it + 1 else null }
-        pageChanged = current?.page != from
+        index = index?.let { if (it + 1 < steps.size) it + 1 else null }
+        // A new tab or a new screen: wait for it to settle before pointing.
+        pageChanged = current?.page != from?.page || current?.screen != from?.screen
     }
     fun stop() { index = null }
 }
@@ -149,9 +171,9 @@ fun Modifier.tourTarget(target: TourTarget): Modifier = composed {
  * scrolls the highlight fades out and comes back on the target, so it never wanders over the page in between.
  */
 @Composable
-fun TourOverlay(tour: TourState, onShowPage: (Int) -> Unit) {
+fun TourOverlay(tour: TourState, onShowStep: (TourStep) -> Unit) {
     val step = tour.current ?: return
-    LaunchedEffect(step) { onShowPage(step.page) }
+    LaunchedEffect(step) { onShowStep(step) }
     // A target that never shows (not laid out) must not hold the tour forever.
     LaunchedEffect(step) { delay(1200); tour.settled = true }
     val density = LocalDensity.current
@@ -199,14 +221,14 @@ fun TourOverlay(tour: TourState, onShowPage: (Int) -> Unit) {
                 transitionSpec = { (fadeIn(tween(220, 90)) togetherWith fadeOut(tween(90))) using SizeTransform(clip = false) },
                 label = "tourCard",
             ) { i ->
-                val s = TOUR[i]
+                val s = tour.steps[i]
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("${i + 1}/${TOUR.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${i + 1}/${tour.steps.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(stringResource(s.title), style = MaterialTheme.typography.titleLarge)
                     Text(stringResource(s.body), style = MaterialTheme.typography.bodyMedium)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = tour::stop) { Text(stringResource(R.string.tour_skip)) }
-                        Button(onClick = tour::next) { Text(stringResource(if (i == TOUR.lastIndex) R.string.tour_done else R.string.tour_next)) }
+                        Button(onClick = tour::next) { Text(stringResource(if (i == tour.steps.lastIndex) R.string.tour_done else R.string.tour_next)) }
                     }
                 }
             }

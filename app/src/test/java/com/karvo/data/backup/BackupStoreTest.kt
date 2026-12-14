@@ -50,6 +50,31 @@ class BackupStoreTest {
         assertTrue(list[0].createdAt > list[1].createdAt)
     }
 
+    @Test fun racersRideAlongAndGoWithTheirBackup() {
+        val data = RacersData(
+            racers = listOf(com.karvo.data.Racer(1, "Anna", 2012, "goofy", section = "Under 14"), com.karvo.data.Racer(2, "Bea")),
+            disciplines = listOf(com.karvo.data.Discipline(1, "Slalom")),
+            trainings = listOf(
+                com.karvo.data.Training(5, LocalDate.of(2026, 12, 9), "Pila", "Slalom", "icy", confirmed = true),
+                com.karvo.data.Training(6, LocalDate.of(2026, 12, 20), confirmed = false),
+            ),
+            attendance = listOf(com.karvo.data.Attendance(5, 1), com.karvo.data.Attendance(5, 2)),
+            videos = listOf(com.karvo.data.TrainingVideo(trainingId = 5, racerId = 1, uri = "content://media/video/7", takenAt = 1_765_290_000_000)),
+            races = listOf(com.karvo.data.Race(3, java.time.LocalDate.of(2026, 1, 18), "Trofeo", "Pila", "Slalom", circuit = "Grand Prix", notes = "Neve dura")),
+            raceResults = listOf(
+                com.karvo.data.RaceResult(1, 3, "Baby - Femminile", 2, 14, "ROSSI Anna", 2016, "SC Pila", "1'02.45", 80),
+                com.karvo.data.RaceResult(2, 3, "Baby - Femminile", name = "BIANCHI Bea", status = 3, note = "PORTA N.12"),
+            ),
+        )
+        val with = store.create(BackupReason.Manual, lessons(1), racersJson = racersToJson(data))
+        assertEquals(data, store.readRacers(with.fileName))
+        // A backup without the Racers file (made before Racers) restores nothing of it.
+        val without = store.create(BackupReason.Manual, lessons(1))
+        assertNull(store.readRacers(without.fileName))
+        repeat(3) { store.create(BackupReason.Manual, lessons(1)) }
+        assertFalse(File(dir, with.fileName + ".racers.json").exists())
+    }
+
     @Test fun keepsOnlyNewestThree() {
         val first = store.create(BackupReason.Manual, lessons(1))
         repeat(3) { store.create(BackupReason.Manual, lessons(2)) }

@@ -6,7 +6,7 @@
 //   node docs/mascot/kevin.mjs [path/to/karvo-web/img]
 //
 // writes docs/mascot/kevin-<pose>.svg (and, with the argument, the web copies) and the Android layers
-// app/src/main/res/drawable/kevin_{back,head_idle,head_sleepy,front,zzz}.xml, which ui/components/Kevin.kt stacks and moves.
+// app/src/main/res/drawable/kevin_{back,head_idle,head_sleepy,head_athletes,front,zzz}.xml, which ui/components/Kevin.kt stacks and moves.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -100,6 +100,10 @@ const P = (d, o = {}) => ({ d, ...o });
 const Gp = (o, kids) => ({ ...o, kids });
 const ink = (w = LINE) => ({ stroke: INK, sw: w, round: true });
 
+/** A giant-slalom gate mirrored in his lens: two poles and the panel between them, scaled by s (nearer is bigger). */
+const gate = ([x, y, c, s]) => [P(`M${x},${y} L${x},${n(y - 30 * s)} M${n(x + 24 * s)},${y} L${n(x + 24 * s)},${n(y - 30 * s)}`, { stroke: '#FFFFFF', sw: n(3.5 * s), round: true }),
+  P(`M${x},${n(y - 28 * s)} L${n(x + 24 * s)},${n(y - 28 * s)} L${n(x + 24 * s)},${n(y - 12 * s)} L${x},${n(y - 12 * s)} Z`, { fill: c, stroke: INK, sw: n(1.5 * s) })];
+
 /** Kevin in four layers, back to front: the snow behind him, his head, the snow in front, and the z's of his sleep. */
 function kevin(pose) {
   const sleepy = pose === 'sleepy';
@@ -108,6 +112,12 @@ function kevin(pose) {
   const photobomb = pose === 'photobomb';
   const lensArt = photobomb
     ? [P('M60,214 L404,214 L404,350 L60,350 Z', { fill: '#7FBDF8', op: .25 }),
+      P('M92,304 L166,230', { stroke: '#FFFFFF', sw: 17, round: true, op: .92 }), P('M126,314 L172,270', { stroke: '#FFFFFF', sw: 13, round: true, op: .8 })]
+    : pose === 'athletes'
+    ? [P('M60,350 L404,350 L404,300 C330,280 230,262 160,256 C120,252 80,262 60,270 Z', { fill: '#FFFFFF', op: .34 }), // a slalom course down the slope
+      P('M120,262 C220,268 140,296 250,300 C340,304 260,330 380,340', { stroke: '#FFFFFF', sw: 3, round: true, op: .7 }),
+      ...[[168, 280, '#E2483D', .8], [222, 300, '#2F62C4', 1], [286, 322, '#E2483D', 1.2], [346, 344, '#2F62C4', 1.4]].flatMap(gate),
+      P(circle(352, 248, 9), { fill: '#FFDFA0', op: .95 }),
       P('M92,304 L166,230', { stroke: '#FFFFFF', sw: 17, round: true, op: .92 }), P('M126,314 L172,270', { stroke: '#FFFFFF', sw: 13, round: true, op: .8 })]
     : sleepy
     ? [P('M318,256 a22,22 0 1,0 20,34 a17,17 0 1,1 -20,-34 Z', { fill: '#F8CD7E' }), // the moon in the dark lens
@@ -225,10 +235,10 @@ ${node(Gp({ tx: -VIEW.x, ty: -VIEW.y }, nodes), '    ')}
 }
 
 const drawable = (name, what, nodes) => writeFileSync(join(root, `app/src/main/res/drawable/kevin_${name}.xml`), toVector(what, nodes));
-for (const pose of ['idle', 'sleepy']) {
+for (const pose of ['idle', 'sleepy', 'athletes']) {
   const svg = toSvg(pose);
   writeFileSync(join(root, `docs/mascot/kevin-${pose}.svg`), svg);
-  if (process.argv[2]) writeFileSync(join(process.argv[2], `kevin-${pose}.svg`), svg);
+  if (process.argv[2] && pose !== 'athletes') writeFileSync(join(process.argv[2], `kevin-${pose}.svg`), svg);
   drawable(`head_${pose}`, `his head, ${pose}`, kevin(pose).head);
 }
 const k = kevin('sleepy');
@@ -253,4 +263,4 @@ drawable('zzz', "the z's of his sleep", k.zzz);
 </resources>
 `);
 }
-console.log(`Kevin: idle and sleepy written${process.argv[2] ? `, web copies in ${process.argv[2]}` : ''}.`);
+console.log(`Kevin: idle, sleepy and athletes written${process.argv[2] ? `, web copies in ${process.argv[2]}` : ''}.`);

@@ -1,5 +1,9 @@
 package com.karvo.ui.settings
 
+import com.karvo.onboarding.LocalTour
+import com.karvo.onboarding.RACERS_TOUR
+import com.karvo.onboarding.RacersWelcomeDialog
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.WindowInsets
 import com.karvo.MainActivity
 import com.karvo.ui.theme.underBars
@@ -50,6 +54,7 @@ import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Feedback
+import com.karvo.ui.racers.RacerIcon
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Restore
@@ -185,12 +190,16 @@ fun SettingsScreen(
     }
 
     ImportDialogs(importState, importViewModel::confirm, importViewModel::dismiss)
-    val doneCount = (importState as? ImportState.Done)?.count
-    LaunchedEffect(doneCount) {
-        if (doneCount != null) {
-            // Shown on the screen's scope: dismiss() makes doneCount null, which restarts this effect
+    val done = importState as? ImportState.Done
+    LaunchedEffect(done) {
+        if (done != null) {
+            val doneCount = done.count
+            val lessonsPart = context.resources.getQuantityString(R.plurals.imported_lessons, doneCount, doneCount)
+            val message = if (done.sessions == 0 && done.racers == 0) lessonsPart
+            else lessonsPart + " · " + context.getString(R.string.imported_racers, done.sessions, done.racers)
+            // Shown on the screen's scope: dismiss() makes done null, which restarts this effect
             // and would cancel a snackbar shown from inside it.
-            scope.launch { showMessage(context.resources.getQuantityString(R.plurals.imported_lessons, doneCount, doneCount)) }
+            scope.launch { showMessage(message) }
             importViewModel.dismiss()
         }
     }
@@ -245,6 +254,29 @@ fun SettingsScreen(
                             enabled = state.biometricAvailable,
                         )
                     },
+                )
+            }
+
+            // Switching Racers on presents the section and offers its tour.
+            var racersWelcome by rememberSaveable { mutableStateOf(false) }
+            val tour = LocalTour.current
+            // The card comes a moment after the switch, once the tab bar has made room: not all in the same frame.
+            var racersWelcomeAsked by remember { mutableStateOf(0) }
+            fun setRacers(on: Boolean) { viewModel.onRacersChange(on); if (on) racersWelcomeAsked++ }
+            LaunchedEffect(racersWelcomeAsked) {
+                if (racersWelcomeAsked > 0) { kotlinx.coroutines.delay(450); racersWelcome = true }
+            }
+            if (racersWelcome) {
+                RacersWelcomeDialog(onTour = { racersWelcome = false; tour?.start(RACERS_TOUR) }, onSkip = { racersWelcome = false })
+            }
+            AlpineTile(Modifier.fillMaxWidth()) {
+                ListItem(
+                    colors = transparentRow(),
+                    leadingContent = { Icon(RacerIcon, contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.racers)) },
+                    supportingContent = { Text(stringResource(R.string.racers_hint)) },
+                    trailingContent = { Switch(checked = state.racers, onCheckedChange = ::setRacers) },
+                    modifier = Modifier.clickable { setRacers(!state.racers) },
                 )
             }
 
@@ -465,6 +497,7 @@ private val KARVO_FOLDER: Uri =
 private fun themeLabel(choice: ThemeChoice): String = stringResource(
     when (choice) {
         ThemeChoice.ALPINE_NIGHT -> R.string.theme_alpine_night
+        ThemeChoice.ALPINE_GLASS -> R.string.theme_alpine_glass
         ThemeChoice.CLASSIC -> R.string.theme_classic
     },
 )
@@ -481,6 +514,7 @@ private fun languageLabel(choice: LanguageChoice): String = when (choice) {
 private fun ThemeSwatch(choice: ThemeChoice) {
     val (fill, border) = when (choice) {
         ThemeChoice.ALPINE_NIGHT -> Color(0xFF080C1C) to Color(0xFF8CCBFF)
+        ThemeChoice.ALPINE_GLASS -> Color(0xFF2A3570) to Color(0xFFE6ECFF)
         ThemeChoice.CLASSIC -> Color(0xFF1565C0) to Color(0xFF1565C0)
     }
     Box(Modifier.size(20.dp).clip(CircleShape).background(fill).border(2.dp, border, CircleShape))
@@ -579,3 +613,4 @@ internal fun transparentRow() = ListItemDefaults.colors(containerColor = Color.T
 private fun monthName(month: Int, locale: java.util.Locale = java.util.Locale.getDefault()): String =
     java.time.Month.of(month).getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, locale)
         .replaceFirstChar { it.titlecase(locale) }
+

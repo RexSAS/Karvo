@@ -46,15 +46,16 @@ class SettingsRepositoryTest {
         assertEquals("Europe/Rome", repo.timeZoneId.first())
     }
 
-    @Test fun themeDefaultsToAlpineNight() = runTest { assertEquals(ThemeChoice.ALPINE_NIGHT, repo.theme.first()) }
+    @Test fun themeDefaultsToAlpineGlass() = runTest { assertEquals(ThemeChoice.ALPINE_GLASS, repo.theme.first()) }
 
     @Test fun themeRoundTrips() = runTest {
         repo.setTheme(ThemeChoice.CLASSIC); assertEquals(ThemeChoice.CLASSIC, repo.theme.first())
+        repo.setTheme(ThemeChoice.ALPINE_NIGHT); assertEquals(ThemeChoice.ALPINE_NIGHT, repo.theme.first())
     }
 
     @Test fun unknownThemeFallsBack() = runTest {
         store.edit { it[stringPreferencesKey("theme")] = "NEON" }
-        assertEquals(ThemeChoice.ALPINE_NIGHT, repo.theme.first())
+        assertEquals(ThemeChoice.ALPINE_GLASS, repo.theme.first())
     }
 
     @Test fun seasonStartDefaultsToDecemberAndRoundTrips() = runTest {

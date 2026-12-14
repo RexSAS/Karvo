@@ -1,5 +1,10 @@
 package com.karvo.ui.overview
 
+import com.karvo.domain.PaidStatus
+import com.karvo.ui.components.accentGold
+import com.karvo.ui.theme.isAlpineGlass
+import com.karvo.ui.theme.TrailInset
+import com.karvo.ui.theme.trail
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
@@ -156,7 +161,7 @@ fun OverviewScreen(
                                 maxLines = 1,
                             )
                         }
-                        BadgeSlot(badgeProgress(state.badgeMinutes).earned, onOpenBadges)
+                        BadgeSlot(badgeProgress(state.badgeMinutes).earned, onOpenBadges, moving = isCurrentPage)
                     }
                     HorizonLine(Modifier.padding(end = 10.dp, top = 2.dp, bottom = 6.dp), glint = { glint.value })
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -240,13 +245,16 @@ fun OverviewScreen(
                 )
             }
             itemsIndexed(state.months, key = { _, row -> row.summary.month.toString() }) { index, row ->
+                // Alpine Glass: the months as a trail on the sky, blue where paid, gold where something is still owed.
+                val glass = isAlpineGlass()
+                val trailColor = if (row.summary.paidStatus == PaidStatus.PAID) MaterialTheme.colorScheme.primary else accentGold()
                 Column(
                     Modifier
                         .padding(horizontal = 16.dp)
                         .clip(groupedShape(index, state.months.size))
-                        .background(tileColor())
+                        .then(if (glass) Modifier.trail(trailColor, from = index == 0, to = index == state.months.lastIndex) else Modifier.background(tileColor()))
                         .clickable { onOpenMonth(row.summary.month) }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(start = if (glass) 16.dp + TrailInset else 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -270,7 +278,7 @@ fun OverviewScreen(
                     }
                 }
                 if (index < state.months.lastIndex) {
-                    HorizontalDivider(Modifier.padding(horizontal = 32.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    HorizontalDivider(Modifier.padding(start = if (glass) 32.dp + TrailInset else 32.dp, end = 32.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 }
             }
         }
@@ -279,7 +287,8 @@ fun OverviewScreen(
 
 /** The season's best badge, with its name under it; a dashed ring before the first. Opens the badge page. */
 @Composable
-private fun BadgeSlot(badge: Badge?, onClick: () -> Unit) {
+/** [moving]: the badge animates only while Overview is on screen (an endless animation keeps the app drawing). */
+private fun BadgeSlot(badge: Badge?, onClick: () -> Unit, moving: Boolean) {
     val title = badge?.let { stringResource(it.titleRes()) } ?: stringResource(R.string.badge_none)
     Column(
         Modifier
@@ -291,7 +300,7 @@ private fun BadgeSlot(badge: Badge?, onClick: () -> Unit) {
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BadgeMedal(badge, Modifier.size(64.dp), animated = true)
+        BadgeMedal(badge, Modifier.size(64.dp), animated = moving)
         Text(
             title,
             style = MaterialTheme.typography.labelMedium,

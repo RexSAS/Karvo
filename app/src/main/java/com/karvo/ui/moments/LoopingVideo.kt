@@ -18,12 +18,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
-import kotlinx.coroutines.delay
+import androidx.compose.runtime.withFrameMillis
 
 /** Play/pause, sound and position of one looping video; [VideoSurface] applies them to the player. */
 class VideoController(muted: Boolean) {
     var playing by mutableStateOf(false)
     var muted by mutableStateOf(muted)
+    /** Playback speed (slow motion below 1); the pitch of the sound stays. */
+    var speed by mutableFloatStateOf(1f)
     var durationMs by mutableIntStateOf(0)
         internal set
     var positionMs by mutableIntStateOf(0)
@@ -34,6 +36,9 @@ class VideoController(muted: Boolean) {
 
     internal var player: MediaPlayer? = null
     internal var prepared = false
+    // The speed last given to the player; a new player plays at 1×. Asking the player instead isn't reliable before it
+    // has played, and setting a speed restarts its sound, which makes the picture jump back to resync: only on a change.
+    private var appliedSpeed = 1f
 
     fun seekTo(ms: Int) {
         positionMs = ms
@@ -44,13 +49,20 @@ class VideoController(muted: Boolean) {
         val p = player?.takeIf { prepared } ?: return
         val volume = if (muted) 0f else 1f
         p.setVolume(volume, volume)
-        if (playing && !p.isPlaying) p.start() else if (!playing && p.isPlaying) p.pause()
+        if (playing) {
+            // Setting a speed also starts the player, so it's only set while playing.
+            if (speed != appliedSpeed) runCatching { p.playbackParams = p.playbackParams.setSpeed(speed); appliedSpeed = speed }
+            if (!p.isPlaying) p.start()
+        } else if (p.isPlaying) {
+            p.pause()
+        }
     }
 
     internal fun release() {
         player?.release()
         player = null
         prepared = false
+        appliedSpeed = 1f
     }
 }
 
@@ -68,11 +80,10 @@ fun LoopingVideo(uri: Uri, playing: Boolean, modifier: Modifier = Modifier) {
  */
 @Composable
 fun VideoSurface(uri: Uri, controller: VideoController, crop: Boolean, modifier: Modifier = Modifier) {
-    LaunchedEffect(controller, controller.playing, controller.muted) { controller.apply() }
+    LaunchedEffect(controller, controller.playing, controller.muted, controller.speed) { controller.apply() }
     LaunchedEffect(controller, controller.playing) {
         while (controller.playing) {
-            controller.player?.takeIf { controller.prepared }?.let { controller.positionMs = it.currentPosition }
-            delay(100)
+            withFrameMillis { controller.player?.takeIf { controller.prepared }?.let { controller.positionMs = it.currentPosition } }
         }
     }
     AndroidView(

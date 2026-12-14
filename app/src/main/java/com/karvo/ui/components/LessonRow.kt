@@ -1,5 +1,9 @@
 package com.karvo.ui.components
 
+import com.karvo.ui.theme.tileColor
+import com.karvo.ui.theme.TrailInset
+import com.karvo.ui.theme.trail
+import com.karvo.ui.theme.isAlpineGlass
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
@@ -55,8 +59,10 @@ fun LessonRow(
     selected: Boolean = false,
     /** Lets the caller see the row being pressed (the hold-to-select animation). */
     interactionSource: MutableInteractionSource? = null,
+    /** Marks lessons not on the default rate with a dot by the duration (Alpine Glass shows the rate on its trail instead). */
+    showRate: Boolean = true,
 ) {
-    val dateText = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.getDefault()).format(lesson.date)
+    val dateText = rowDateFormat().format(lesson.date)
     Row(
         modifier
             .fillMaxWidth()
@@ -80,7 +86,7 @@ fun LessonRow(
             )
             val pay = LocalPay.current
             // Lessons on the default rate get no dot, except while selecting: then every lesson shows its rate.
-            pay.rateOf(lesson)?.takeIf { selecting || it != pay.default }?.let { RateDot(it.color, Modifier.padding(end = 8.dp).semantics { contentDescription = it.title }, size = 10) }
+            pay.rateOf(lesson)?.takeIf { showRate && (selecting || it != pay.default) }?.let { RateDot(it.color, Modifier.padding(end = 8.dp).semantics { contentDescription = it.title }, size = 10) }
             Text(formatDuration(lesson.durationMinutes.toLong()), style = MaterialTheme.typography.rowNumber)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -106,3 +112,31 @@ fun LessonRow(
     }
     }
 }
+
+/** The rows' date format, built once per language (building it for every row while scrolling was wasted work). */
+private var rowDate: Pair<Locale, DateTimeFormatter>? = null
+
+private fun rowDateFormat(): DateTimeFormatter {
+    val locale = Locale.getDefault()
+    rowDate?.let { (l, f) -> if (l == locale) return f }
+    return DateTimeFormatter.ofPattern("EEE d MMM yyyy", locale).also { rowDate = locale to it }
+}
+
+/**
+ * Alpine Glass: a lesson list row as a stretch of its month's trail (see [trail]), in the lesson's rate colour (glacier
+ * blue with no rates), with room on the left for it. Nothing in the other themes.
+ */
+@Composable
+fun Modifier.lessonTrail(lesson: Lesson, from: Boolean, to: Boolean): Modifier {
+    if (!isAlpineGlass()) return this
+    val color = LocalPay.current.rateOf(lesson)?.let { Color(it.color) } ?: MaterialTheme.colorScheme.primary
+    return trail(color, from, to).padding(start = TrailInset)
+}
+
+/** A lesson list's container colour: none in Alpine Glass (the rows lie open on the sky), the tile colour otherwise. */
+@Composable
+fun lessonListColor(): Color = if (isAlpineGlass()) Color.Transparent else tileColor()
+
+/** Where a divider between lesson rows starts: after the trail in Alpine Glass. */
+@Composable
+fun lessonDividerStart(): androidx.compose.ui.unit.Dp = if (isAlpineGlass()) 32.dp + TrailInset else 32.dp

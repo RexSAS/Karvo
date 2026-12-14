@@ -34,6 +34,10 @@ fun ImportDialogs(state: ImportState, onConfirm: () -> Unit, onDismiss: () -> Un
                     val add = pluralStringResource(R.plurals.import_preview_add, state.plan.toAdd.size, state.plan.toAdd.size)
                     val skipped = state.plan.skipped
                     Text(if (skipped == 0) add else add + " · " + pluralStringResource(R.plurals.import_preview_skipped, skipped, skipped))
+                    state.racers?.let { r ->
+                        Text(stringResource(R.string.import_preview_racers, r.trainings.size, r.racers.size, r.disciplines.size))
+                        if (r.races.isNotEmpty()) Text(pluralStringResource(R.plurals.import_preview_races, r.races.size, r.races.size))
+                    }
                     Text(
                         stringResource(R.string.import_preview_backup),
                         style = MaterialTheme.typography.bodySmall,

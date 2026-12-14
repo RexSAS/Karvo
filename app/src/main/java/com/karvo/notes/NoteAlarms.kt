@@ -119,33 +119,13 @@ class NoteAlarms(
             nm.createNotificationChannel(NotificationChannel(SEASON_CHANNEL, app.getString(R.string.season_channel), NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(app, 1, Intent(app, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val text = app.getString(R.string.season_start_text)
-        val kevin = kevinIcon()
+        val kevin = kevinNotificationIcon(app)
         NotificationManagerCompat.from(app).notify(SEASON_NOTIFICATION_ID, NotificationCompat.Builder(app, SEASON_CHANNEL)
             .setSmallIcon(R.drawable.ic_link_notification)
             .setLargeIcon(kevin)
             .setContentTitle(app.getString(R.string.season_start_title))
             .setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open).setAutoCancel(true).build())
-    }
-
-    /**
-     * Kevin with snow on his beanie, coming out of his snow mound, cropped tight so he fills the notification's picture.
-     * The photobomb layers, drawn without a photo: the lens keeps its own blue.
-     */
-    private fun kevinIcon(size: Int = 256): Bitmap {
-        // In his drawables' 600 x 580 viewport: the beanie's snow starts near y 50 and the snow under him shows down to
-        // about y 548; his head spans x 88..528. Fit that height, centred on his head; the mound's far sides run off.
-        val scale = size / 455f
-        return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { drawKevin(Canvas(it), size / 2f - 308 * scale, -50 * scale, scale) }
-    }
-
-    /** Kevin's photobomb layers (snow, head, snow in front) without a photo, his viewport's top-left at [x], [y]. */
-    private fun drawKevin(canvas: Canvas, x: Float, y: Float, scale: Float) {
-        for (id in listOf(R.drawable.kevin_photobomb_under, R.drawable.kevin_photobomb_over)) {
-            ContextCompat.getDrawable(app, id)!!.apply {
-                setBounds(x.roundToInt(), y.roundToInt(), (x + 600 * scale).roundToInt(), (y + 580 * scale).roundToInt())
-            }.draw(canvas)
-        }
     }
 
     private companion object {
@@ -171,10 +151,30 @@ class NoteRearmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val alarms = (context.applicationContext as KarvoApp).container.noteAlarms
         val pending = goAsync()
-        CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch { try { alarms.rearm() } finally { pending.finish() } }
+        CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch { try { alarms.rearm(); (context.applicationContext as KarvoApp).container.trainingReminders.rearm() } finally { pending.finish() } }
     }
 }
 
 /** Whether reminders can ring exactly at 07:30 ("Alarms & reminders" allowed; always true before Android 12). */
 fun canRingExactly(context: Context): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.S || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+/**
+ * Kevin with snow on his beanie, coming out of his snow mound, cropped tight so he fills the notification's picture.
+ * The photobomb layers, drawn without a photo: the lens keeps its own blue.
+ */
+internal fun kevinNotificationIcon(context: Context, size: Int = 256): Bitmap {
+    // In his drawables' 600 x 580 viewport: the beanie's snow starts near y 50 and the snow under him shows down to
+    // about y 548; his head spans x 88..528. Fit that height, centred on his head; the mound's far sides run off.
+    val scale = size / 455f
+    return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { drawKevin(context, Canvas(it), size / 2f - 308 * scale, -50 * scale, scale) }
+}
+
+/** Kevin's photobomb layers (snow, head, snow in front) without a photo, his viewport's top-left at [x], [y]. */
+private fun drawKevin(context: Context, canvas: Canvas, x: Float, y: Float, scale: Float) {
+    for (id in listOf(R.drawable.kevin_photobomb_under, R.drawable.kevin_photobomb_over)) {
+        ContextCompat.getDrawable(context, id)!!.apply {
+            setBounds(x.roundToInt(), y.roundToInt(), (x + 600 * scale).roundToInt(), (y + 580 * scale).roundToInt())
+        }.draw(canvas)
+    }
+}

@@ -33,12 +33,13 @@ data class SettingsUiState(
     /** Default first. */
     val rates: List<Rate> = emptyList(),
     val timeZoneId: String = DEFAULT_TIME_ZONE,
-    val theme: ThemeChoice = ThemeChoice.ALPINE_NIGHT,
+    val theme: ThemeChoice = ThemeChoice.ALPINE_GLASS,
     val language: LanguageChoice = LanguageChoice.SYSTEM,
     val seasonStartMonth: Int = DEFAULT_SEASON_START_MONTH,
     val biometricReveal: Boolean = true,
     /** False when the phone has no screen lock; the switch is then disabled. */
     val biometricAvailable: Boolean = false,
+    val racers: Boolean = false,
 )
 
 /** Region zone ids (containing '/'), excluding Etc/ and SystemV/, sorted; computed once. */
@@ -56,6 +57,7 @@ class SettingsViewModel(
     private val rates: RateRepository,
     private val clock: Clock = Clock.systemUTC(),
     private val authenticator: Authenticator = Authenticator.None,
+    private val racers: com.karvo.data.TrainingDao? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState(language = language.current()))
@@ -77,7 +79,14 @@ class SettingsViewModel(
         viewModelScope.launch {
             settings.biometricReveal.collect { on -> _uiState.update { it.copy(biometricReveal = on) } }
         }
+        viewModelScope.launch {
+            settings.racers.collect { on -> _uiState.update { it.copy(racers = on) } }
+        }
         refreshBiometricAvailability()
+    }
+
+    fun onRacersChange(on: Boolean) {
+        viewModelScope.launch { settings.setRacers(on) }
     }
 
     /** Adds ([Rate.id] 0) or updates a rate; invalid ones are ignored (the dialog doesn't offer them). */
@@ -126,7 +135,10 @@ class SettingsViewModel(
 
     suspend fun exportData(): CsvExport {
         val all = lessons.allLessons()
-        return CsvExport(lessonsToCsv(all, Pay(rates.all())::titleOf), all.size)
+        val lessonsCsv = lessonsToCsv(all, Pay(rates.all())::titleOf)
+        // With Racers on, its tables follow the lessons.
+        val racersCsv = if (racers != null && settings.racers.first()) com.karvo.domain.racersToCsv(racers.snapshot()) else ""
+        return CsvExport(lessonsCsv + racersCsv, all.size)
     }
 
     suspend fun buildCsv(): String = exportData().csv
@@ -143,6 +155,7 @@ class SettingsViewModel(
                 SettingsViewModel(
                     container.settingsRepository, container.lessonRepository, container.languageController, container.rateRepository,
                     authenticator = container.authenticator,
+                    racers = container.trainingDao,
                 )
             }
         }

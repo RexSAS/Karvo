@@ -5,7 +5,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 
-private const val CRLF = "\r\n"
+internal const val CRLF = "\r\n"
 
 /** Header written by [lessonsToCsv]; older files lack the last columns (see [parseLessonsCsv]). */
 const val CSV_HEADER = "date,student,duration_minutes,duration_hours,notes,paid_on,rate"
@@ -28,7 +28,7 @@ fun lessonsToCsv(lessons: List<Lesson>, rateTitle: (Lesson) -> String = { "" }):
     }
 }
 
-private fun csvField(value: String): String =
+internal fun csvField(value: String): String =
     if (value.any { it == ',' || it == '"' || it == '\r' || it == '\n' }) "\"" + value.replace("\"", "\"\"") + "\"" else value
 
 private val UTF8_BOM = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())

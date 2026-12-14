@@ -52,6 +52,23 @@ class MigrationTest {
         db.execSQL("INSERT INTO rates (title, cents, color, isDefault) VALUES ('Private', 4000, 0, 1)")
     }
 
+    @Test fun v5LessonsSurviveAndRacersAppear() {
+        helper.createDatabase("m6.db", 5).apply {
+            execSQL("INSERT INTO lessons (id, date, durationMinutes, student, notes, paidOn, rateId) VALUES (1, ${LocalDate.of(2026, 12, 3).toEpochDay()}, 90, 'Rossi', NULL, NULL, NULL)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("m6.db", 6, true, migration5To6(listOf("Slalom", "Giant slalom")))
+        db.query("SELECT student FROM lessons").use { c -> assertTrue(c.moveToFirst()); assertEquals("Rossi", c.getString(0)) }
+        db.execSQL("INSERT INTO racers (name, birthYear, notes) VALUES ('Bianchi', 2012, '')")
+        db.query("SELECT name, birthYear FROM racers").use { c -> assertTrue(c.moveToFirst()); assertEquals("Bianchi", c.getString(0)); assertEquals(2012, c.getInt(1)) }
+        db.query("SELECT name FROM disciplines ORDER BY id").use { c ->
+            assertTrue(c.moveToFirst()); assertEquals("Slalom", c.getString(0)); assertTrue(c.moveToNext()); assertEquals("Giant slalom", c.getString(0))
+        }
+        db.execSQL("INSERT INTO trainings (id, date, place, discipline, notes, confirmed) VALUES (1, 20800, 'Cervinia', 'Slalom', '', 1)")
+        db.execSQL("INSERT INTO training_racers (trainingId, racerId) SELECT 1, id FROM racers")
+        db.execSQL("INSERT INTO training_videos (trainingId, racerId, uri, takenAt) SELECT 1, id, 'content://v', 0 FROM racers LIMIT 1")
+    }
+
     @Test fun v1LessonsSurviveAsUnpaid() {
         helper.createDatabase("m.db", 1).apply {
             execSQL(

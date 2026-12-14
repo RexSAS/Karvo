@@ -53,6 +53,10 @@ interface SettingsRepository {
 
     val quickPicks: Flow<List<Int>>
     suspend fun setQuickPicks(minutes: List<Int>)
+
+    /** The user also coaches racers: shows the Racers page (Agonisti) between Lessons and Overview. Off by default. */
+    val racers: Flow<Boolean>
+    suspend fun setRacers(on: Boolean)
 }
 
 class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
@@ -112,4 +116,8 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
     override suspend fun setQuickPicks(minutes: List<Int>) {
         store.edit { it[quickPicksKey] = minutes.joinToString(",") }
     }
+
+    private val racersKey = booleanPreferencesKey("racers")
+    override val racers: Flow<Boolean> = store.data.map { it[racersKey] ?: false }
+    override suspend fun setRacers(on: Boolean) { store.edit { it[racersKey] = on } }
 }
