@@ -683,6 +683,9 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
     LaunchedEffect(tour.current == null) {
         if (tour.current == null && tourLeftHome) { tourLeftHome = false; navController.popBackStack(ROUTE_HOME, inclusive = false) }
     }
+    // The phone's Back ends the tour (and goes home, above). Registered again after each step and screen change, so it
+    // comes after the handlers of a screen the tour just opened and wins over them.
+    key(tour.current, currentRoute) { BackHandler(enabled = tour.current != null) { tour.stop() } }
     TourOverlay(tour) { step ->
         goToPage(TOUR_PAGES[step.page])
         val route = tourRoute(step.screen)
