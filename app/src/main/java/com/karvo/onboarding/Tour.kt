@@ -201,13 +201,26 @@ fun TourOverlay(tour: TourState, onShowStep: (TourStep) -> Unit) {
             val a = holeAlpha.value
             if (a > 0f) {
                 val r = hole.value
-                val tl = Offset(r.left - pad, r.top - pad)
-                val sz = Size(r.width + 2 * pad, r.height + 2 * pad)
-                drawRoundRect(Color.Black.copy(alpha = a), tl, sz, CornerRadius(pad * 2), blendMode = BlendMode.DstOut)
                 val p = pulse.value
-                val grow = p * pad * 1.5f
-                drawRoundRect(gold.copy(alpha = 0.9f * sin(PI.toFloat() * p) * a), Offset(tl.x - grow, tl.y - grow), Size(sz.width + 2 * grow, sz.height + 2 * grow),
-                    CornerRadius(pad * 2 + grow), style = Stroke(2.dp.toPx()))
+                val ring = gold.copy(alpha = 0.9f * sin(PI.toFloat() * p) * a)
+                val stroke = 2.dp.toPx()
+                // Round buttons (the gold +, the camera) get a round hole and ring, not a square one around them.
+                if (r.width < 96.dp.toPx() && kotlin.math.abs(r.width - r.height) < r.height * 0.15f) {
+                    val radius = maxOf(r.width, r.height) / 2 + pad * 0.75f
+                    drawCircle(Color.Black.copy(alpha = a), radius, r.center, blendMode = BlendMode.DstOut)
+                    // The ring stops short of the screen's edge rather than being cut by it.
+                    val room = minOf(r.center.x, size.width - r.center.x, r.center.y, size.height - r.center.y) - stroke
+                    drawCircle(ring, minOf(radius + p * pad, room), r.center, style = Stroke(stroke))
+                } else {
+                    val tl = Offset(r.left - pad, r.top - pad)
+                    val sz = Size(r.width + 2 * pad, r.height + 2 * pad)
+                    drawRoundRect(Color.Black.copy(alpha = a), tl, sz, CornerRadius(pad * 2), blendMode = BlendMode.DstOut)
+                    val grow = p * pad * 1.5f
+                    // Kept inside the screen: a full-width target's ring would otherwise run off both sides.
+                    val left = maxOf(tl.x - grow, stroke); val top = maxOf(tl.y - grow, stroke)
+                    val right = minOf(tl.x + sz.width + grow, size.width - stroke); val bottom = minOf(tl.y + sz.height + grow, size.height - stroke)
+                    drawRoundRect(ring, Offset(left, top), Size(right - left, bottom - top), CornerRadius(pad * 2 + grow), style = Stroke(stroke))
+                }
             }
         }
         val cardBias by animateFloatAsState(if (atTop) -1f else 1f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow), label = "tourCardSide")
