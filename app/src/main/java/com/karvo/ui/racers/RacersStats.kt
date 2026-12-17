@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -127,7 +128,7 @@ internal fun Statistics(sessions: List<TrainingSummary>, padding: PaddingValues,
         DisciplinesDonut(byDiscipline)
 
         SectionHeader(stringResource(R.string.training_attendance)) {}
-        Box(Modifier.tourTarget(TourTarget.StatsGrid)) { AttendanceGrid(months, byRacer, perMonth, onOpenRacer) }
+        Box(Modifier.tourTarget(TourTarget.StatsGrid)) { AttendanceGrid(months, sessions.groupingBy { YearMonth.from(it.date) }.eachCount(), byRacer, perMonth, onOpenRacer) }
     }
 }
 
@@ -197,20 +198,21 @@ private val SECTION_GAP = 20.dp
 
 /**
  * Racers down (most present first), months across (oldest to newest, opening on the newest): how many sessions each was
- * at that month, green with some, red with none; each racer's total on the right. Every racer is one line, tapped anywhere to open their page; the cells of all lines scroll sideways together.
+ * at that month, over a thin line filled by their share of that month's sessions (gold when they were at all of them);
+ * a dash for none. Each racer's total on the right. Every racer is one line, tapped anywhere to open their page; the cells of all lines scroll sideways together.
  */
 @Composable
-private fun AttendanceGrid(months: List<YearMonth>, racers: List<Pair<Racer, Int>>, perMonth: Map<Pair<Long, YearMonth>, Int>, onOpenRacer: (Long) -> Unit) {
+private fun AttendanceGrid(months: List<YearMonth>, held: Map<YearMonth, Int>, racers: List<Pair<Racer, Int>>, perMonth: Map<Pair<Long, YearMonth>, Int>, onOpenRacer: (Long) -> Unit) {
     val scroll = rememberScrollState()
     val monthName = remember { DateTimeFormatter.ofPattern("MMM", Locale.getDefault()) }
     LaunchedEffect(months.size) { scroll.scrollTo(snapshotFlow { scroll.maxValue }.first { it != Int.MAX_VALUE }) }
-    val present = presentColor()
-    val absent = absentColor()
+    val gold = accentGold()
+    val line = MaterialTheme.colorScheme.primary
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.padding(vertical = 8.dp)) {
         // The months on top, over the cells.
         GridLine(name = {}, total = {}, scroll = scroll) {
-            months.forEach { m -> Box(Modifier.size(CELL), contentAlignment = Alignment.Center) { Text(monthName.format(m), style = MaterialTheme.typography.labelSmall, color = dim, maxLines = 1) } }
+            months.forEach { m -> Text(monthName.format(m).trimEnd('.').uppercase(), style = MaterialTheme.typography.labelSmall, color = dim, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.width(CELL)) }
         }
         racers.forEach { (r, n) ->
             GridLine(
@@ -224,8 +226,12 @@ private fun AttendanceGrid(months: List<YearMonth>, racers: List<Pair<Racer, Int
             ) {
                 months.forEach { m ->
                     val k = perMonth[r.id to m] ?: 0
-                    Box(Modifier.size(CELL).background(if (k > 0) present else absent, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                        Text("$k", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    val all = held[m] ?: 0
+                    Column(Modifier.width(CELL), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(if (k > 0) "$k" else "–", style = MaterialTheme.typography.bodyLarge, color = if (k > 0) MaterialTheme.colorScheme.onSurface else dim.copy(alpha = .5f))
+                        Box(Modifier.padding(top = 3.dp).width(18.dp).height(2.dp).background(dim.copy(alpha = .18f), CircleShape)) {
+                            if (k > 0) Box(Modifier.fillMaxWidth(k.toFloat() / all.coerceAtLeast(k)).fillMaxHeight().background(if (k >= all) gold else line, CircleShape))
+                        }
                     }
                 }
             }
