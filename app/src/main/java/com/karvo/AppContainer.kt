@@ -205,7 +205,7 @@ class AppContainer(context: Context) {
     val announcements by lazy {
         com.karvo.notes.Announcements(appContext,
             if (BuildConfig.DEBUG) "https://karvo.rxsas.it/announcements-test.json" else "https://karvo.rxsas.it/announcements.json",
-            BuildConfig.VERSION_NAME, everyStart = BuildConfig.DEBUG).also { it.start(appScope) }
+            BuildConfig.VERSION_NAME).also { it.start(appScope) }
     }
     val noteAlarms by lazy { com.karvo.notes.NoteAlarms(appContext, eventRepository, settingsRepository).also { it.start(appScope) } }
 

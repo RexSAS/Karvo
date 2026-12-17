@@ -81,9 +81,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     // The phone link is reachable while Karvo is in front; a connected PC keeps it alive via LinkService.
+    // News from karvo.rxsas.it is looked for every time Karvo comes to the front.
     override fun onStart() {
         super.onStart()
         (application as KarvoApp).container.linkManager.onForeground()
+        (application as KarvoApp).container.announcements.opened()
     }
 
     override fun onStop() {

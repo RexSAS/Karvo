@@ -40,9 +40,10 @@ val ANNOUNCEMENTS_TIME: LocalTime = LocalTime.of(7, 30)
 /**
  * News from karvo.rxsas.it: every day at 07:30 Karvo downloads [url] (nothing is sent but the request itself), keeps it,
  * and posts a notification for each new announcement marked "notify". The card on Lessons shows the kept file until
- * the user closes it. Phone off at 07:30: checked when Karvo next starts. [everyStart] (Karvo Test) checks at every start.
+ * the user closes it. Also checked every time Karvo is opened (see [opened]), so news published during the day shows the
+ * same day.
  */
-class Announcements(context: Context, private val url: String, private val version: String, private val everyStart: Boolean) {
+class Announcements(context: Context, private val url: String, private val version: String) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("announcements", Context.MODE_PRIVATE)
     private val _file = MutableStateFlow(prefs.getString("file", null) ?: "[]")
@@ -52,11 +53,19 @@ class Announcements(context: Context, private val url: String, private val versi
     /** Ids the user closed: their cards never come back. */
     val closed: StateFlow<Set<String>> = _closed.asStateFlow()
 
+    private lateinit var scope: CoroutineScope
+    @Volatile private var checking = false
+
     fun start(scope: CoroutineScope) {
+        this.scope = scope
         arm()
-        val now = ZonedDateTime.now()
-        val last = prefs.getString("checked", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        if (everyStart || (!now.toLocalTime().isBefore(ANNOUNCEMENTS_TIME) && last != now.toLocalDate())) scope.launch { check() }
+    }
+
+    /** Karvo came to the front (MainActivity.onStart): look for news, unless a look is still running. */
+    fun opened() {
+        if (checking) return
+        checking = true
+        scope.launch { try { check() } finally { checking = false } }
     }
 
     fun close(id: String) {
