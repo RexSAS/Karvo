@@ -20,9 +20,9 @@ android {
         applicationId = "com.karvo"
         minSdk = 26
         targetSdk = 36
-        versionCode = 25
+        versionCode = 24
         // -PversionNameOverride=1.0.9 builds a private test APK that sees the latest release as newer.
-        versionName = (findProperty("versionNameOverride") as String?) ?: "4.0.1"
+        versionName = (findProperty("versionNameOverride") as String?) ?: "4.0"
     }
 
     signingConfigs {
