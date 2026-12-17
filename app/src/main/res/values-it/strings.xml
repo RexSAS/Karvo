@@ -543,10 +543,8 @@
     </plurals>
     <string name="whats_new_title">Novità della %1$s</string>
     <string-array name="whats_new_items">
-        <item>Un nuovo look, Alpine Glass: vetro smerigliato sopra le montagne, e le lezioni come una pista lungo ogni mese. Gli altri temi restano nelle Impostazioni.</item>
-        <item>Atleti: se alleni una squadra, attivalo nelle Impostazioni. Allenamenti con le presenze, video con il rallentatore e statistiche per ogni atleta.</item>
-        <item>Gare: leggi le classifiche dal PDF ufficiale o da una foto del foglio, con i tuoi atleti in oro, la classifica del circuito e una pagina per ogni atleta.</item>
-        <item>Lezioni, allenamenti e gare si aprono come un riepilogo: tocca la matita per modificarli.</item>
+        <item>Statistiche degli atleti: le presenze ora si contano mese per mese, con il totale di ogni atleta e i più presenti in alto.</item>
+        <item>Tutti ripartono dal look Alpine Glass. Puoi sempre scegliere un altro tema nelle Impostazioni.</item>
     </string-array>
     <string name="play_update_ready_title">Aggiornamento pronto</string>
     <string name="play_update_ready_text">La nuova versione di Karvo è scaricata. Riavviare ora per usarla? Le tue lezioni restano come sono.</string>

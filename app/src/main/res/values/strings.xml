@@ -545,10 +545,8 @@
     </plurals>
     <string name="whats_new_title">What\'s new in %1$s</string>
     <string-array name="whats_new_items">
-        <item>A new look, Alpine Glass: frosted glass over the mountains, and your lessons as a trail down each month. The other themes are still in Settings.</item>
-        <item>Athletes: if you coach a team, switch it on in Settings. Training sessions with attendance, videos with slow motion, and statistics for every athlete.</item>
-        <item>Races: read the results from the official PDF or a photo of the sheet, with your athletes in gold, the circuit standings and a page for every racer.</item>
-        <item>Lessons, sessions and races open as a summary: tap the pencil to change them.</item>
+        <item>Athletes statistics: attendance is now counted month by month, with each athlete\'s total and the most present first.</item>
+        <item>Everyone starts on the Alpine Glass look again. You can still pick another theme in Settings.</item>
     </string-array>
     <string name="play_update_ready_title">Update ready</string>
     <string name="play_update_ready_text">The new version of Karvo is downloaded. Restart now to use it? Your lessons stay as they are.</string>

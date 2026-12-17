@@ -1,0 +1,8 @@
+<en-US>
+• Athletes statistics: attendance counted month by month, with totals, most present first
+• Everyone starts on the Alpine Glass look again (other themes still in Settings)
+</en-US>
+<it-IT>
+• Statistiche atleti: presenze contate mese per mese, con i totali, i più presenti in alto
+• Tutti ripartono dal look Alpine Glass (gli altri temi restano nelle Impostazioni)
+</it-IT>

@@ -2,6 +2,12 @@
 
 All notable changes to Karvo are listed here. Versions 1.0–1.3 were released as **MasterSki**.
 
+## [4.0.1] — 2026-12-17
+
+### Changed
+- Athletes **Statistics**: the attendance grid counts each athlete's sessions **per month** (light numbers over a thin line that fills with their share of that month's sessions, gold when they were at all of them), with the total at the end and the most present first.
+- Everyone updating starts on **Alpine Glass** once; another theme can still be picked in Settings and is kept from then on.
+
 ## [4.0] — 2026-12-14
 
 ### Added
