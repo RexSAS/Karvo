@@ -2,6 +2,11 @@
 
 All notable changes to Karvo are listed here. Versions 1.0–1.3 were released as **MasterSki**.
 
+## [4.1] — unreleased
+
+### Changed
+- **Updates from Google Play**: Karvo looks for a new version every time it's opened, not only when it starts from scratch. "No thanks" keeps the same version from asking again until the next day.
+
 ## [4.0.2] — 2026-12-17
 
 ### Changed
