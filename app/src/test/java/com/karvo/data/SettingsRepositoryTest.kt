@@ -54,7 +54,12 @@ class SettingsRepositoryTest {
     }
 
     @Test fun unknownThemeFallsBack() = runTest {
-        store.edit { it[stringPreferencesKey("theme")] = "NEON" }
+        store.edit { it[stringPreferencesKey("theme_4_1")] = "NEON" }
+        assertEquals(ThemeChoice.ALPINE_GLASS, repo.theme.first())
+    }
+
+    @Test fun aThemeChosenBefore41IsResetToAlpineGlass() = runTest {
+        store.edit { it[stringPreferencesKey("theme")] = "CLASSIC" }
         assertEquals(ThemeChoice.ALPINE_GLASS, repo.theme.first())
     }
 

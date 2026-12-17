@@ -62,7 +62,8 @@ interface SettingsRepository {
 class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
     private val rateKey = longPreferencesKey("hourly_rate_cents")
     private val zoneKey = stringPreferencesKey("time_zone_id")
-    private val themeKey = stringPreferencesKey("theme")
+    // A new key from 4.1: every update starts on Alpine Glass once, the choice made before ("theme") is left behind.
+    private val themeKey = stringPreferencesKey("theme_4_1")
     private val seasonStartKey = intPreferencesKey("season_start_month")
     private val biometricKey = booleanPreferencesKey("biometric_reveal")
 
