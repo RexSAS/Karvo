@@ -543,8 +543,7 @@
     </plurals>
     <string name="whats_new_title">Novità della %1$s</string>
     <string-array name="whats_new_items">
-        <item>Statistiche degli atleti: le presenze ora si contano mese per mese, con il totale di ogni atleta e i più presenti in alto.</item>
-        <item>Tutti ripartono dal look Alpine Glass. Puoi sempre scegliere un altro tema nelle Impostazioni.</item>
+        <item>Le novità di Karvo ora arrivano appena apri l\'app, non solo la mattina dopo.</item>
     </string-array>
     <string name="play_update_ready_title">Aggiornamento pronto</string>
     <string name="play_update_ready_text">La nuova versione di Karvo è scaricata. Riavviare ora per usarla? Le tue lezioni restano come sono.</string>

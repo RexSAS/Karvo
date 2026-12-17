@@ -2,6 +2,11 @@
 
 All notable changes to Karvo are listed here. Versions 1.0–1.3 were released as **MasterSki**.
 
+## [4.0.2] — 2026-12-17
+
+### Changed
+- **News from Karvo** is looked for every time Karvo is opened, not only once a day at 07:30, so news published during the day shows the same day.
+
 ## [4.0.1] — 2026-12-17
 
 ### Changed

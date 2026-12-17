@@ -545,8 +545,7 @@
     </plurals>
     <string name="whats_new_title">What\'s new in %1$s</string>
     <string-array name="whats_new_items">
-        <item>Athletes statistics: attendance is now counted month by month, with each athlete\'s total and the most present first.</item>
-        <item>Everyone starts on the Alpine Glass look again. You can still pick another theme in Settings.</item>
+        <item>News from Karvo now arrives as soon as you open the app, not only the next morning.</item>
     </string-array>
     <string name="play_update_ready_title">Update ready</string>
     <string name="play_update_ready_text">The new version of Karvo is downloaded. Restart now to use it? Your lessons stay as they are.</string>
