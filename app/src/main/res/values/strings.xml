@@ -638,7 +638,7 @@
     <string name="tour_training_videos_title">Videos</string>
     <string name="tour_training_videos_body">Once the session is saved, film each athlete from here (swipe up and down on the camera to zoom). Videos play inside Karvo: swipe down for slow motion, sideways for frame by frame.</string>
     <string name="tour_stats_grid_title">Attendance</string>
-    <string name="tour_stats_grid_body">Everyone\'s attendance, session by session. Tap an athlete to open their page: their sessions, their videos and their race results.</string>
+    <string name="tour_stats_grid_body">Everyone\'s sessions, month by month, most present first. Tap an athlete to open their page: their sessions, their videos and their race results.</string>
     <string name="tour_setup_racers_title">Your athletes</string>
     <string name="tour_setup_racers_body">Add athletes with +, tap one to edit it, hold one to select several and put them in a section. Renaming an athlete also renames their video folder in the gallery.</string>
     <string name="tour_setup_disciplines_title">Disciplines</string>

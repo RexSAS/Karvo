@@ -66,6 +66,8 @@ import com.karvo.ui.components.accentGold
 import com.karvo.ui.theme.LocalTabBarSpace
 import com.karvo.ui.theme.underBars
 import kotlinx.coroutines.flow.first
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** The confirmed sessions (held, attendance saved): what Statistics and a racer's page count. */
@@ -80,6 +82,12 @@ internal fun disciplineCounts(sessions: List<TrainingSummary>): List<Pair<String
 internal fun racerCounts(racers: List<Racer>, attended: Map<Long, Int>): List<Pair<Racer, Int>> =
     racers.map { it to (attended[it.id] ?: 0) }
         .sortedWith(compareByDescending<Pair<Racer, Int>> { it.second }.thenBy { it.first.name.lowercase() })
+
+/** Each racer's presences per month of [sessions] (the attendance of other sessions is left out), keyed by racer and month. */
+internal fun monthlyCounts(sessions: List<TrainingSummary>, attendance: List<com.karvo.data.Attendance>): Map<Pair<Long, YearMonth>, Int> {
+    val month = sessions.associate { it.id to YearMonth.from(it.date) }
+    return attendance.mapNotNull { a -> month[a.trainingId]?.let { a.racerId to it } }.groupingBy { it }.eachCount()
+}
 
 /** Racers at a session, on average ("" with no sessions). */
 internal fun averageAttendance(sessions: List<TrainingSummary>): String =
@@ -98,8 +106,11 @@ internal fun Statistics(sessions: List<TrainingSummary>, padding: PaddingValues,
     val racers = sample?.racers ?: realRacers
     val attendance = sample?.attendance ?: realAttendance
     val byDiscipline = remember(sessions) { disciplineCounts(sessions) }
-    val byRacer = remember(racers, attendance) { racerCounts(racers, attendance.groupingBy { it.racerId }.eachCount()) }
-    val there = remember(attendance) { attendance.mapTo(HashSet()) { it.trainingId to it.racerId } }
+    val perMonth = remember(sessions, attendance) { monthlyCounts(sessions, attendance) }
+    val months = remember(sessions) { sessions.map { YearMonth.from(it.date) }.distinct().sorted() }
+    val byRacer = remember(racers, perMonth) {
+        racerCounts(racers, perMonth.entries.groupingBy { it.key.first }.fold(0) { n, e -> n + e.value })
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -116,7 +127,7 @@ internal fun Statistics(sessions: List<TrainingSummary>, padding: PaddingValues,
         DisciplinesDonut(byDiscipline)
 
         SectionHeader(stringResource(R.string.training_attendance)) {}
-        Box(Modifier.tourTarget(TourTarget.StatsGrid)) { AttendanceGrid(sessions.reversed(), byRacer, there, onOpenRacer) }
+        Box(Modifier.tourTarget(TourTarget.StatsGrid)) { AttendanceGrid(months, byRacer, perMonth, onOpenRacer) }
     }
 }
 
@@ -177,7 +188,7 @@ private fun Donut(slices: List<Pair<Int, Color>>, center: String, caption: Strin
     }
 }
 
-private val CELL = 22.dp
+private val CELL = 34.dp
 private val CELL_GAP = 6.dp
 private val ROW = 34.dp // a line of the grid: tall enough to tap
 private val NAME_WIDTH = 112.dp
@@ -185,20 +196,21 @@ private val TOTAL_WIDTH = 44.dp
 private val SECTION_GAP = 20.dp
 
 /**
- * Racers down, sessions across (oldest to newest, opening on the newest): green there, red not; each racer's total on the
- * right. Every racer is one line, tapped anywhere to open their page; the cells of all lines scroll sideways together.
+ * Racers down (most present first), months across (oldest to newest, opening on the newest): how many sessions each was
+ * at that month, green with some, red with none; each racer's total on the right. Every racer is one line, tapped anywhere to open their page; the cells of all lines scroll sideways together.
  */
 @Composable
-private fun AttendanceGrid(sessions: List<TrainingSummary>, racers: List<Pair<Racer, Int>>, there: Set<Pair<Long, Long>>, onOpenRacer: (Long) -> Unit) {
+private fun AttendanceGrid(months: List<YearMonth>, racers: List<Pair<Racer, Int>>, perMonth: Map<Pair<Long, YearMonth>, Int>, onOpenRacer: (Long) -> Unit) {
     val scroll = rememberScrollState()
-    LaunchedEffect(sessions.size) { scroll.scrollTo(snapshotFlow { scroll.maxValue }.first { it != Int.MAX_VALUE }) }
+    val monthName = remember { DateTimeFormatter.ofPattern("MMM", Locale.getDefault()) }
+    LaunchedEffect(months.size) { scroll.scrollTo(snapshotFlow { scroll.maxValue }.first { it != Int.MAX_VALUE }) }
     val present = presentColor()
     val absent = absentColor()
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.padding(vertical = 8.dp)) {
-        // The days on top, over the cells.
+        // The months on top, over the cells.
         GridLine(name = {}, total = {}, scroll = scroll) {
-            sessions.forEach { t -> Box(Modifier.size(CELL), contentAlignment = Alignment.Center) { Text("${t.date.dayOfMonth}", style = MaterialTheme.typography.labelSmall, color = dim) } }
+            months.forEach { m -> Box(Modifier.size(CELL), contentAlignment = Alignment.Center) { Text(monthName.format(m), style = MaterialTheme.typography.labelSmall, color = dim, maxLines = 1) } }
         }
         racers.forEach { (r, n) ->
             GridLine(
@@ -210,7 +222,12 @@ private fun AttendanceGrid(sessions: List<TrainingSummary>, racers: List<Pair<Ra
                 scroll = scroll,
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = r.name) { onOpenRacer(r.id) }.height(ROW),
             ) {
-                sessions.forEach { t -> Box(Modifier.size(CELL).background(if (t.id to r.id in there) present else absent, RoundedCornerShape(4.dp))) }
+                months.forEach { m ->
+                    val k = perMonth[r.id to m] ?: 0
+                    Box(Modifier.size(CELL).background(if (k > 0) present else absent, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                        Text("$k", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
         }
     }

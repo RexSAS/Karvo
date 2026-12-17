@@ -636,7 +636,7 @@
     <string name="tour_training_videos_title">Video</string>
     <string name="tour_training_videos_body">Salvato l\'allenamento, filma ogni atleta da qui (scorri su e giù sulla fotocamera per lo zoom). I video si guardano dentro Karvo: scorri in giù per il rallenty, di lato fotogramma per fotogramma.</string>
     <string name="tour_stats_grid_title">Presenze</string>
-    <string name="tour_stats_grid_body">Le presenze di tutti, allenamento per allenamento. Tocca un atleta per aprire la sua pagina: i suoi allenamenti, i suoi video e i risultati delle gare.</string>
+    <string name="tour_stats_grid_body">Le presenze di tutti, mese per mese, dal più presente. Tocca un atleta per aprire la sua pagina: i suoi allenamenti, i suoi video e i risultati delle gare.</string>
     <string name="tour_setup_racers_title">I tuoi atleti</string>
     <string name="tour_setup_racers_body">Aggiungi atleti con +, toccane uno per modificarlo, tienine premuto uno per selezionarne più di uno e metterli in una sezione. Rinominare un atleta rinomina anche la sua cartella video nella galleria.</string>
     <string name="tour_setup_disciplines_title">Discipline</string>

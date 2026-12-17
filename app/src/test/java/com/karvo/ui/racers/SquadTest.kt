@@ -65,6 +65,12 @@ class SquadTest {
         assertEquals("", averageAttendance(emptyList()))
         val day = { d: Int, ok: Boolean -> com.karvo.data.TrainingSummary(d.toLong(), java.time.LocalDate.of(2026, 12, d), "", "", 0, ok) }
         assertEquals(listOf(8L), listOf(day(8, true), day(9, false), day(10, false)).held().map { it.id })
+        val jan = com.karvo.data.TrainingSummary(20, java.time.LocalDate.of(2027, 1, 5), "", "", 0)
+        val a = { t: Long, r: Long -> com.karvo.data.Attendance(t, r) }
+        val dec = java.time.YearMonth.of(2026, 12)
+        // Two December sessions and one in January; session 99 isn't in the list, so it doesn't count.
+        assertEquals(mapOf((1L to dec) to 2, (2L to dec) to 1, (1L to java.time.YearMonth.of(2027, 1)) to 1),
+            monthlyCounts(listOf(day(8, true), day(9, true), jan), listOf(a(8, 1), a(9, 1), a(9, 2), a(20, 1), a(99, 2))))
     }
 
     @Test fun eachRacerHasAGalleryFolderAndVideosAreNamedByDateAndTime() {
