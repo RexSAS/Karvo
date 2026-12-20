@@ -6,7 +6,7 @@ import java.time.LocalDate
 import java.util.Locale
 
 /** Which Kevin stands next to an announcement on its card ("none": no Kevin). */
-enum class AnnouncementKevin { Idle, Sleepy, Athletes, None }
+enum class AnnouncementKevin { Idle, Sleepy, Athletes, Xmas, None }
 
 /** A place in Karvo an announcement's button can open: "new-lesson", "athletes", "overview", "settings" or "backups". */
 enum class AnnouncementPlace(val key: String) {

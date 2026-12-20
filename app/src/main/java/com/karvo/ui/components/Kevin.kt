@@ -32,7 +32,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.res.painterResource
 import com.karvo.R
+import com.karvo.domain.isChristmas
 import com.karvo.ui.theme.reducedMotion
+import java.time.LocalDate
 
 /** Kevin, the Karvo penguin, coming out of the powder snow. His drawing is made by docs/mascot/kevin.mjs. */
 enum class KevinPose(@DrawableRes val head: Int) {
@@ -44,6 +46,9 @@ enum class KevinPose(@DrawableRes val head: Int) {
 
     /** Awake, a slalom course mirrored in his goggles: the Athletes section was just switched on. */
     Athletes(R.drawable.kevin_head_athletes),
+
+    /** Awake, in a Christmas hat: he takes [Idle]'s place by himself at Christmas (see [isChristmas]). */
+    Xmas(R.drawable.kevin_head_xmas),
 }
 
 // The drawing is 600 x 580 units, with its top 44 units above zero (VIEW, RISE, BOB and SNOW_LINE in kevin.mjs).
@@ -56,6 +61,7 @@ private const val SNOW_LINE = (474f + 44f) / HEIGHT
  * Kevin comes up out of the snow, then his head bobs a little; asleep, the z's breathe. Four still layers that only
  * slide and fade, so he costs nothing to animate. Decorative: the text next to him says what he means.
  * With animations turned off in the phone's settings he is simply there, still: Compose ends every animation at once.
+ * At Christmas [KevinPose.Idle] wears his Christmas hat.
  * [drawnHead] takes the place of the pose's own head: a pose downloaded with an announcement.
  */
 @Composable
@@ -75,13 +81,14 @@ fun Kevin(pose: KevinPose, modifier: Modifier = Modifier, drawnHead: ImageBitmap
         infiniteRepeatable(keyframes { durationMillis = 3200; 1f at 0 using EaseInOut; .25f at 1600 using EaseInOut }),
         label = "breath",
     )
+    val worn = remember(pose) { if (pose == KevinPose.Idle && isChristmas(LocalDate.now())) KevinPose.Xmas else pose }
     Box(modifier.aspectRatio(600f / HEIGHT)) {
         val layer = Modifier.matchParentSize()
         Image(painterResource(R.drawable.kevin_back), contentDescription = null, modifier = layer)
         // Below the snow line the head is hidden: by the snow in front, and by nothing at all under the mound.
         Box(layer.drawWithContent { clipRect(bottom = size.height * SNOW_LINE) { this@drawWithContent.drawContent() } }) {
             Image(
-                drawnHead?.let { remember(it) { BitmapPainter(it) } } ?: painterResource(pose.head),
+                drawnHead?.let { remember(it) { BitmapPainter(it) } } ?: painterResource(worn.head),
                 contentDescription = null,
                 modifier = Modifier.matchParentSize().graphicsLayer { translationY = (rise.value * RISE - bob.value * BOB) * size.height },
             )

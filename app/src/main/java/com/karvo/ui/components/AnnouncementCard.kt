@@ -144,6 +144,7 @@ internal fun AnnouncementKevin.pose(): KevinPose? = when (this) {
     AnnouncementKevin.Idle -> KevinPose.Idle
     AnnouncementKevin.Sleepy -> KevinPose.Sleepy
     AnnouncementKevin.Athletes -> KevinPose.Athletes
+    AnnouncementKevin.Xmas -> KevinPose.Xmas
     AnnouncementKevin.None -> null
 }
 

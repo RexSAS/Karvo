@@ -10,7 +10,7 @@
 //   node docs/mascot/kevin.mjs [path/to/karvo-web/img]
 //
 // writes docs/mascot/kevin-<pose>.svg (and, with the argument, the web copies) and the Android layers
-// app/src/main/res/drawable/kevin_{back,head_idle,head_sleepy,head_athletes,front,zzz}.xml, which ui/components/Kevin.kt stacks and moves.
+// app/src/main/res/drawable/kevin_{back,head_idle,head_sleepy,head_athletes,head_xmas,front,zzz}.xml, which ui/components/Kevin.kt stacks and moves.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -279,7 +279,7 @@ if (process.argv[2] === '--news') {
 }
 
 const drawable = (name, what, nodes) => writeFileSync(join(root, `app/src/main/res/drawable/kevin_${name}.xml`), toVector(what, nodes));
-for (const pose of ['idle', 'sleepy', 'athletes']) {
+for (const pose of ['idle', 'sleepy', 'athletes', 'xmas']) {
   const svg = toSvg(pose);
   writeFileSync(join(root, `docs/mascot/kevin-${pose}.svg`), svg);
   if (process.argv[2] && pose !== 'athletes') writeFileSync(join(process.argv[2], `kevin-${pose}.svg`), svg);
@@ -307,4 +307,4 @@ drawable('zzz', "the z's of his sleep", k.zzz);
 </resources>
 `);
 }
-console.log(`Kevin: idle, sleepy and athletes written${process.argv[2] ? `, web copies in ${process.argv[2]}` : ''}.`);
+console.log(`Kevin: idle, sleepy, athletes and xmas written${process.argv[2] ? `, web copies in ${process.argv[2]}` : ''}.`);

@@ -43,8 +43,9 @@ class AnnouncementsTest {
 
     @Test fun aKevinThisVersionDoesntKnowIsADrawingToDownload() {
         fun kevin(name: String) = parseAnnouncements("""[{"id":"k","text":{"en":"x"},"kevin":"$name"}]""", "en", "4.1", today).single().let { it.kevin to it.drawing }
-        assertEquals(AnnouncementKevin.Idle to "xmas-2026", kevin("xmas-2026"))
+        assertEquals(AnnouncementKevin.Idle to "easter-2027", kevin("easter-2027"))
         assertEquals(AnnouncementKevin.Sleepy to null, kevin("Sleepy"))
+        assertEquals(AnnouncementKevin.Xmas to null, kevin("xmas"))
         assertEquals(AnnouncementKevin.Idle to null, kevin("../secrets"))
         assertEquals(AnnouncementKevin.Idle to null, kevin(""))
     }

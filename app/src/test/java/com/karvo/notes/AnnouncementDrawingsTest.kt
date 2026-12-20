@@ -54,25 +54,25 @@ class AnnouncementDrawingsTest {
 
     @Test fun drawingsAreDownloadedOnceKeptWhileUsedAndCheckedFirst() = runBlocking {
         val news = Announcements(ApplicationProvider.getApplicationContext<Context>(), "http://127.0.0.1:${server.localPort}/announcements.json", "4.1")
-        site["/kevin/xmas.png"] = png(60)
+        site["/kevin/easter.png"] = png(60)
         site["/kevin/broken.png"] = "not a picture".toByteArray()
         site["/kevin/huge.png"] = png(1201)
         site["/kevin/heavy.png"] = png(60) + ByteArray(1_000_000)
-        news("xmas", "missing", "broken", "huge", "heavy", "sleepy")
+        news("easter", "missing", "broken", "huge", "heavy", "sleepy")
         news.check()
-        assertEquals(60, news.drawing("xmas")?.width)
+        assertEquals(60, news.drawing("easter")?.width)
         for (bad in listOf("missing", "broken", "huge", "heavy")) assertNull(bad, news.drawing(bad))
         assertEquals(0, asked.count { it.contains("sleepy") })
 
         news.check()
-        assertEquals(1, asked.count { it == "/kevin/xmas.png" })
+        assertEquals(1, asked.count { it == "/kevin/easter.png" })
 
         site.remove("/announcements.json") // offline: everything stays
         news.check()
-        assertNotNull(news.drawing("xmas"))
+        assertNotNull(news.drawing("easter"))
 
         news("sleepy")
         news.check()
-        assertNull(news.drawing("xmas"))
+        assertNull(news.drawing("easter"))
     }
 }
