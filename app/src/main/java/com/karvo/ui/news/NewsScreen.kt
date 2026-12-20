@@ -36,8 +36,8 @@ import com.karvo.KarvoApp
 import com.karvo.R
 import com.karvo.ui.components.AnnouncementDialog
 import com.karvo.ui.components.EmptyState
-import com.karvo.ui.components.Kevin
 import com.karvo.ui.components.LocalOpenPlace
+import com.karvo.ui.components.NewsKevin
 import com.karvo.ui.components.pose
 import com.karvo.ui.settings.transparentRow
 import com.karvo.ui.theme.AlpineTile
@@ -76,7 +76,7 @@ fun NewsScreen(onBack: () -> Unit) {
                 AlpineTile(Modifier.fillMaxWidth()) {
                     ListItem(
                         colors = transparentRow(),
-                        leadingContent = a.kevin.pose()?.let { pose -> { Kevin(pose, Modifier.width(48.dp)) } },
+                        leadingContent = a.kevin.pose()?.let { pose -> { NewsKevin(pose, a.drawing, Modifier.width(48.dp)) } },
                         headlineContent = { Text(a.title ?: a.text, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                         supportingContent = if (a.title == null) null else { { Text(a.text, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
                         trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },

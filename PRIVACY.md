@@ -49,7 +49,7 @@ on iPhone, to turn on the online backup (see *Online backup*).
   [ML Kit's data disclosure](https://developers.google.com/ml-kit/android-data-disclosure). Results PDFs are read by
   Karvo itself, offline.
 - The **GitHub version** checks GitHub (`api.github.com`) for a newer release and downloads it if you choose to update.
-- Every morning Karvo downloads its news (`karvo.rxsas.it/announcements.json`), a public file the same for everyone, to show announcements. It sends nothing about you or your data.
+- Every morning Karvo downloads its news (`karvo.rxsas.it/announcements.json`), a public file the same for everyone, and the drawings that go with it (`karvo.rxsas.it/kevin/`), to show announcements. It sends nothing about you or your data.
   No lesson data is sent; GitHub sees the request like any visit to its website, under the
   [GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
@@ -147,7 +147,7 @@ PC (vedi *Collegare un PC*) o, su iPhone, di attivare il backup online (vedi *Ba
 - La **versione GitHub** controlla su GitHub (`api.github.com`) se c'è una nuova versione e la scarica se scegli di
   aggiornare. Non viene inviato alcun dato delle lezioni; GitHub vede la richiesta come qualsiasi visita al suo sito,
   secondo la sua [informativa sulla privacy](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
-- Ogni mattina Karvo scarica le sue novità (`karvo.rxsas.it/announcements.json`), un file pubblico uguale per tutti, per mostrare gli annunci. Non invia nulla su di te o sui tuoi dati.
+- Ogni mattina Karvo scarica le sue novità (`karvo.rxsas.it/announcements.json`), un file pubblico uguale per tutti, e i disegni che lo accompagnano (`karvo.rxsas.it/kevin/`), per mostrare gli annunci. Non invia nulla su di te o sui tuoi dati.
 
 ## Collegare un PC
 

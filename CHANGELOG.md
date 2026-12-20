@@ -7,6 +7,7 @@ All notable changes to Karvo are listed here. Versions 1.0–1.3 were released a
 ### Added
 - **News from Karvo** in Settings: every current announcement, also the ones you closed, to read again.
 - Big announcements can have **several pages to swipe through**, and an announcement's button can open a place in Karvo (a new lesson, Athletes, Overview, Settings, Backups).
+- Announcements can show **new drawings of Kevin**, downloaded with the news, without updating Karvo.
 
 ### Changed
 - Announcements on Lessons show **one card at a time** ("1 of 2"): closing it brings the next.

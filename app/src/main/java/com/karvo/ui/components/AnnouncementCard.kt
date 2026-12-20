@@ -11,9 +11,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -96,7 +98,7 @@ fun AnnouncementDialog(a: Announcement, onClose: () -> Unit, onOpenPlace: (Annou
                 HorizontalPager(pager, beyondViewportPageCount = a.pages.size, verticalAlignment = Alignment.Top) { i ->
                     val page = a.pages[i]
                     Column(Modifier.padding(horizontal = 24.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        page.kevin.pose()?.let { Kevin(it, Modifier.size(width = 150.dp, height = 145.dp)) }
+                        page.kevin.pose()?.let { NewsKevin(it, page.drawing, Modifier.size(width = 150.dp, height = 145.dp)) }
                         page.title?.let { Text(it, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center) }
                         Text(page.text, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()))
@@ -145,13 +147,20 @@ internal fun AnnouncementKevin.pose(): KevinPose? = when (this) {
     AnnouncementKevin.None -> null
 }
 
+/** Kevin next to an announcement: in his downloaded [drawing] if there is one, else in [pose]. */
+@Composable
+internal fun NewsKevin(pose: KevinPose, drawing: String?, modifier: Modifier = Modifier) {
+    val news = (LocalContext.current.applicationContext as KarvoApp).container.announcements
+    Kevin(pose, modifier, drawnHead = remember(drawing) { drawing?.let(news::drawing)?.asImageBitmap() })
+}
+
 @Composable
 fun AnnouncementCard(a: Announcement, onClose: () -> Unit, modifier: Modifier = Modifier, count: Int = 1) {
     val uri = LocalUriHandler.current
     val openPlace = LocalOpenPlace.current
     Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Row(Modifier.padding(start = 12.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.Top) {
-            a.kevin.pose()?.let { Kevin(it, Modifier.width(72.dp).padding(end = 10.dp, top = 4.dp)) }
+            a.kevin.pose()?.let { NewsKevin(it, a.drawing, Modifier.width(72.dp).padding(end = 10.dp, top = 4.dp)) }
             Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 a.title?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
                 Text(a.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

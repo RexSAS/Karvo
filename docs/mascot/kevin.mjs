@@ -3,11 +3,17 @@
 // goggles with two reflection bars, strap, round beak under the lens, three-quarter view to the left). He comes out
 // of powder snow, so there is no body.
 //
+//   node docs/mascot/kevin.mjs --news <pose> path/to/karvo-web
+//
+// makes only a pose for announcements, which Karvo 4.1 and later download: see README.md.
+//
 //   node docs/mascot/kevin.mjs [path/to/karvo-web/img]
 //
 // writes docs/mascot/kevin-<pose>.svg (and, with the argument, the web copies) and the Android layers
 // app/src/main/res/drawable/kevin_{back,head_idle,head_sleepy,head_athletes,front,zzz}.xml, which ui/components/Kevin.kt stacks and moves.
-import { writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const root = new URL('../..', import.meta.url).pathname;
@@ -169,7 +175,8 @@ function kevin(pose) {
 }
 
 // ---- SVG -------------------------------------------------------------------------------------------------------
-function toSvg(pose) {
+/** [headOnly]: just his head, still: the layer Karvo moves, for a pose it downloads. */
+function toSvg(pose, headOnly = false) {
   const clips = [];
   const paint = v => v == null ? 'none' : v.startsWith('#') ? v : `url(#${v})`;
   const node = o => {
@@ -182,8 +189,8 @@ function toSvg(pose) {
   };
   const k = kevin(pose);
   const [pose0] = k.head; // the head moves inside its pose, and stays hidden below the snow line
-  const body = [...k.back, Gp({ clip: G.snowClip }, [{ ...pose0, kids: [Gp({ cls: 'k-head' }, pose0.kids)] }]), ...k.front,
-    ...(pose === 'sleepy' ? [Gp({ cls: 'k-zzz' }, k.zzz)] : [])].map(node).join('\n  ');
+  const body = (headOnly ? k.head : [...k.back, Gp({ clip: G.snowClip }, [{ ...pose0, kids: [Gp({ cls: 'k-head' }, pose0.kids)] }]), ...k.front,
+    ...(pose === 'sleepy' ? [Gp({ cls: 'k-zzz' }, k.zzz)] : [])]).map(node).join('\n  ');
   const used = new Set(body.match(/url\(#[a-zA-Z]+\)/g)?.map(u => u.slice(5, -1)));
   const grads = Object.entries(GRAD).filter(([id]) => used.has(id)).map(([id, { at, stops }]) =>
     `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${n(at[0])}" y1="${n(at[1])}" x2="${n(at[2])}" y2="${n(at[3])}">${stops.map(([o, c, a]) =>
@@ -232,6 +239,20 @@ function toVector(what, nodes) {
 ${node(Gp({ tx: -VIEW.x, ty: -VIEW.y }, nodes), '    ')}
 </vector>
 `;
+}
+
+if (process.argv[2] === '--news') {
+  const [, , , pose, web] = process.argv;
+  if (!/^[a-z0-9-]{1,40}$/.test(pose ?? '') || !web) throw new Error('node docs/mascot/kevin.mjs --news <pose> path/to/karvo-web');
+  const out = join(web, 'kevin'), tmp = mkdtempSync(join(tmpdir(), 'kevin-'));
+  mkdirSync(out, { recursive: true });
+  for (const dir of [join(root, 'docs/mascot/kevin-'), join(out, '/')]) writeFileSync(`${dir}${pose}.svg`, toSvg(pose));
+  writeFileSync(join(tmp, 'head.html'), `<style>body{margin:0}svg{display:block}</style>${toSvg(pose, true).replace(/<style>.*<\/style>/, '')}`);
+  execFileSync('google-chrome', ['--headless', '--disable-gpu', '--hide-scrollbars', `--user-data-dir=${join(tmp, 'chrome')}`, '--default-background-color=00000000',
+    `--window-size=${VIEW.w},${VIEW.h}`, `--screenshot=${join(out, `${pose}.png`)}`, `file://${join(tmp, 'head.html')}`], { stdio: 'ignore' });
+  rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  console.log(`Kevin for announcements: ${pose}.svg and ${pose}.png in ${out}`);
+  process.exit(0);
 }
 
 const drawable = (name, what, nodes) => writeFileSync(join(root, `app/src/main/res/drawable/kevin_${name}.xml`), toVector(what, nodes));

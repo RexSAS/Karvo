@@ -41,6 +41,14 @@ class AnnouncementsTest {
         assertEquals(listOf("unknown"), parseAnnouncements(tour, "en", "4.0.2", today).map { it.id })
     }
 
+    @Test fun aKevinThisVersionDoesntKnowIsADrawingToDownload() {
+        fun kevin(name: String) = parseAnnouncements("""[{"id":"k","text":{"en":"x"},"kevin":"$name"}]""", "en", "4.1", today).single().let { it.kevin to it.drawing }
+        assertEquals(AnnouncementKevin.Idle to "xmas-2026", kevin("xmas-2026"))
+        assertEquals(AnnouncementKevin.Sleepy to null, kevin("Sleepy"))
+        assertEquals(AnnouncementKevin.Idle to null, kevin("../secrets"))
+        assertEquals(AnnouncementKevin.Idle to null, kevin(""))
+    }
+
     @Test fun brokenFileShowsNothing() = assertEquals(emptyList<Announcement>(), parseAnnouncements("{oops", "en", "4.0", today))
 
     @Test fun versions() {

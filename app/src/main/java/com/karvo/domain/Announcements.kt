@@ -3,6 +3,7 @@ package com.karvo.domain
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
+import java.util.Locale
 
 /** Which Kevin stands next to an announcement on its card ("none": no Kevin). */
 enum class AnnouncementKevin { Idle, Sleepy, Athletes, None }
@@ -13,7 +14,13 @@ enum class AnnouncementPlace(val key: String) {
 }
 
 /** One page of a big announcement: swiped through, each with its own Kevin. */
-data class AnnouncementPage(val title: String?, val text: String, val kevin: AnnouncementKevin)
+data class AnnouncementPage(
+    val title: String?,
+    val text: String,
+    val kevin: AnnouncementKevin,
+    /** A Kevin drawn after this Karvo: the name of his drawing on karvo.rxsas.it. Until it's downloaded, [kevin] stands in. */
+    val drawing: String? = null,
+)
 
 /** One announcement, already in the phone's language. */
 data class Announcement(
@@ -30,6 +37,8 @@ data class Announcement(
     val open: AnnouncementPlace? = null,
     /** What the big page shows: one page, or several to swipe through. */
     val pages: List<AnnouncementPage> = listOf(AnnouncementPage(title, text, kevin)),
+    /** As [AnnouncementPage.drawing], for the card. */
+    val drawing: String? = null,
 )
 
 /**
@@ -68,15 +77,21 @@ private fun JSONObject.toAnnouncement(lang: String, version: String, today: Loca
         big = optBoolean("big") || pages.size > 1,
         open = open,
         pages = pages.ifEmpty { listOf(first) },
+        drawing = first.drawing,
     )
 }
 
 /** The title, text and Kevin of an announcement or of one of its pages; null without a text. */
 private fun JSONObject.toPage(lang: String): AnnouncementPage? {
     val text = optJSONObject("text")?.inLang(lang) ?: return null
-    val kevin = AnnouncementKevin.entries.firstOrNull { it.name.equals(optString("kevin"), ignoreCase = true) } ?: AnnouncementKevin.Idle
-    return AnnouncementPage(optJSONObject("title")?.inLang(lang), text, kevin)
+    val name = optString("kevin").lowercase(Locale.ROOT)
+    val kevin = AnnouncementKevin.entries.firstOrNull { it.name.lowercase(Locale.ROOT) == name }
+    return AnnouncementPage(optJSONObject("title")?.inLang(lang), text, kevin ?: AnnouncementKevin.Idle,
+        drawing = name.takeIf { kevin == null && DrawingName.matches(it) })
 }
+
+/** It becomes a file name and part of an address: nothing but letters, digits and dashes. */
+private val DrawingName = Regex("[a-z0-9-]{1,40}")
 
 private fun JSONObject.inLang(lang: String): String? =
     optString(if (lang == "it") "it" else "en").ifBlank { optString("en") }.ifBlank { null }

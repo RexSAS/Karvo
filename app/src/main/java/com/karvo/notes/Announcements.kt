@@ -9,6 +9,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.NotificationCompat
@@ -27,6 +29,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalDate
@@ -46,6 +50,7 @@ val ANNOUNCEMENTS_TIME: LocalTime = LocalTime.of(7, 30)
 class Announcements(context: Context, private val url: String, private val version: String) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("announcements", Context.MODE_PRIVATE)
+    private val drawings = File(app.noBackupFilesDir, "kevin")
     private val _file = MutableStateFlow(prefs.getString("file", null) ?: "[]")
     /** The last file downloaded (a JSON list). */
     val file: StateFlow<String> = _file.asStateFlow()
@@ -75,13 +80,41 @@ class Announcements(context: Context, private val url: String, private val versi
 
     /** Downloads the file, keeps it and notifies what's new. A failed download keeps the last one. */
     suspend fun check() {
-        val json = download() ?: return
+        val json = download(url, MAX_FILE)?.decodeToString() ?: return
+        fetchDrawings(all(json, language())) // before the news shows, so Kevin is right from the start
         prefs.edit().putString("file", json).putString("checked", LocalDate.now().toString()).apply()
         _file.value = json
         val notified = prefs.getStringSet("notified", emptySet())!!
         // Only those really posted: with notifications off they wait for a morning when they're on.
         val fresh = shown(json, language()).filter { it.notify && it.id !in notified }.filter { post(it) }
         if (fresh.isNotEmpty()) prefs.edit().putStringSet("notified", notified + fresh.map { it.id }).apply()
+    }
+
+    /** Kevin's head in a pose drawn after this Karvo, if it has been downloaded (see [fetchDrawings]). */
+    fun drawing(name: String): Bitmap? = BitmapFactory.decodeFile(File(drawings, "$name.png").path)
+
+    /**
+     * Downloads the drawings [news] uses that aren't on the phone yet (kevin/<name>.png next to the news file) and
+     * deletes those no longer used. One that fails is tried again at the next look; the usual Kevin stands in.
+     */
+    private suspend fun fetchDrawings(news: List<Announcement>) = withContext(Dispatchers.IO) {
+        val names = news.flatMap { a -> a.pages.map { it.drawing } + a.drawing }.filterNotNull().toSet()
+        drawings.listFiles()?.filter { it.name.removeSuffix(".png") !in names }?.forEach { it.delete() }
+        for (name in names) {
+            val file = File(drawings, "$name.png")
+            if (file.exists()) continue
+            val png = download("${url.substringBeforeLast('/')}/kevin/$name.png", MAX_DRAWING) ?: continue
+            val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(png, 0, png.size, size)
+            if (size.outWidth !in 1..MAX_SIDE || size.outHeight !in 1..MAX_SIDE) continue
+            runCatching {
+                drawings.mkdirs()
+                // Written aside and renamed: a half-written drawing must not stay for good.
+                val part = File(drawings, "$name.part")
+                part.writeBytes(png)
+                part.renameTo(file)
+            }
+        }
     }
 
     /** Today's announcements for this version, also the closed ones: the News from Karvo page. */
@@ -92,13 +125,19 @@ class Announcements(context: Context, private val url: String, private val versi
 
     private fun language(): String = AppCompatDelegate.getApplicationLocales()[0]?.language ?: Locale.getDefault().language
 
-    private suspend fun download(): String? = withContext(Dispatchers.IO) {
+    /** What's at [address]; null if it can't be had, or is bigger than [max] bytes. */
+    private suspend fun download(address: String, max: Int): ByteArray? = withContext(Dispatchers.IO) {
         try {
-            val c = URL(url).openConnection() as HttpURLConnection
+            val c = URL(address).openConnection() as HttpURLConnection
             try {
                 c.connectTimeout = 10_000; c.readTimeout = 10_000; c.useCaches = false
                 c.setRequestProperty("User-Agent", "Karvo/$version")
-                if (c.responseCode != HttpURLConnection.HTTP_OK) null else c.inputStream.bufferedReader().use { it.readText() }
+                if (c.responseCode != HttpURLConnection.HTTP_OK) null else c.inputStream.use { input ->
+                    val out = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    while (out.size() <= max) { val n = input.read(buffer); if (n < 0) break; out.write(buffer, 0, n) }
+                    out.toByteArray().takeIf { it.size <= max }
+                }
             } finally { c.disconnect() }
         } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
     }
@@ -131,7 +170,12 @@ class Announcements(context: Context, private val url: String, private val versi
         return true
     }
 
-    private companion object { const val CHANNEL = "announcements" }
+    private companion object {
+        const val CHANNEL = "announcements"
+        const val MAX_FILE = 1_000_000
+        const val MAX_DRAWING = 1_000_000
+        const val MAX_SIDE = 1200
+    }
 }
 
 /** 07:30: look for news, then arm tomorrow's check. Also after a reboot or clock change. */
