@@ -2,14 +2,18 @@
 
 All notable changes to Karvo are listed here. Versions 1.0–1.3 were released as **MasterSki**.
 
+## [4.2] — unreleased
+
+### Added
+- Announcements can show **new drawings of Kevin**, downloaded with the news, without updating Karvo.
+- At **Christmas** (8 December to 6 January) Kevin wears a Christmas hat.
+
 ## [4.1] — 2026-12-20
 
 ### Added
 - **New lessons**: + opens a whole day on one page. Pick the day, see the lessons already there, and add as many as you like one question at a time; hold a lesson to move it, slide it right to delete it, then save them all at once.
 - **News from Karvo** in Settings: every current announcement, also the ones you closed, to read again.
 - Big announcements can have **several pages to swipe through**, and an announcement's button can open a place in Karvo (a new lesson, Athletes, Overview, Settings, Backups).
-- Announcements can show **new drawings of Kevin**, downloaded with the news, without updating Karvo.
-- At **Christmas** (8 December to 6 January) Kevin wears a Christmas hat.
 
 ### Changed
 - Announcements on Lessons show **one card at a time** ("1 of 2"): closing it brings the next.

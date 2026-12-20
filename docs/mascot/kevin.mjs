@@ -5,7 +5,7 @@
 //
 //   node docs/mascot/kevin.mjs --news <pose> path/to/karvo-web
 //
-// makes only a pose for announcements, which Karvo 4.1 and later download: see README.md.
+// makes only a pose for announcements, which Karvo 4.2 and later download: see README.md.
 //
 //   node docs/mascot/kevin.mjs [path/to/karvo-web/img]
 //
