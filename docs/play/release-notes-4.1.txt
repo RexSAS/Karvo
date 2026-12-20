@@ -1,0 +1,12 @@
+<en-US>
+• New lessons: a whole day on one page, one question at a time, saved together
+• Hold a lesson to move it, slide it right to delete it
+• News from Karvo in Settings: read again the news you closed
+• Announcements come one at a time and as soon as you open the app
+</en-US>
+<it-IT>
+• Nuove lezioni: una giornata intera in una pagina, una domanda alla volta, salvate insieme
+• Tieni premuta una lezione per spostarla, scorrila a destra per eliminarla
+• Novità da Karvo nelle Impostazioni: rileggi gli annunci che hai chiuso
+• Gli annunci arrivano uno alla volta e appena apri l'app
+</it-IT>
