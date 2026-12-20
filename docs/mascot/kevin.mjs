@@ -42,6 +42,9 @@ const G = {
   snowFront: 'M-8,474 C6,446 34,430 66,432 C84,414 120,410 146,424 C172,408 214,408 238,424 C262,408 304,408 328,422 C354,408 394,408 418,424 C444,412 482,414 500,432 C528,432 548,450 552,474 C504,524 40,524 -8,474 Z',
   // Everything above the snow line: below it the snow in front hides the head, and under the mound nothing may show.
   snowClip: `M-60,-500 H620 V${SNOW_LINE} H-60 Z`,
+  // Christmas: the hat leans back and its tip falls over on the right.
+  xmasHat: 'M84,196 C80,128 112,64 176,28 C246,-10 346,-18 420,12 C486,38 526,92 532,158 L506,164 C496,134 478,112 452,104 C470,134 480,168 482,216 Z',
+  xmasFold: 'M452,104 C428,92 396,88 362,94 C396,100 426,118 444,146 C458,168 468,190 474,214 L482,216 C480,168 470,134 452,104 Z',
   snowCap: 'M150,62 C150,38 190,14 250,12 C318,8 384,26 404,56 C412,70 396,76 372,70 C340,84 300,80 276,70 C250,84 210,84 190,70 C170,76 150,74 150,62 Z',
 };
 
@@ -94,6 +97,7 @@ const GRAD = {
   lens: { at: bb([59, 220, 342, 125], .35, 1), stops: [[0, '#D2EEFF'], [.45, '#7FBDF8'], [1, '#2F62C4']] },
   night: { at: [0, 220, 0, 345], stops: [[0, '#26367A'], [1, '#0A1024']] },
   face: { at: [88, 0, 393, 0], stops: [[0, '#DDE7F7'], [.3, '#FFFFFF'], [1, '#E3ECF9']] },
+  fur: { at: [0, 150, 0, 250], stops: [[0, '#FFFFFF'], [.5, '#F3F7FF'], [1, '#B9CBEC']] },
   side: { at: [393, 0, 481, 0], stops: [[0, '#2A3D84'], [1, '#162048']] },
   headTop: { at: [88, 0, 481, 0], stops: [[0, '#2C3F86'], [1, '#1D2A5E']] },
   beak: { at: [0, 326, 0, 392], stops: [[0, '#FFC268'], [1, '#F08F2C']] },
@@ -109,6 +113,23 @@ const ink = (w = LINE) => ({ stroke: INK, sw: w, round: true });
 /** A giant-slalom gate mirrored in his lens: two poles and the panel between them, scaled by s (nearer is bigger). */
 const gate = ([x, y, c, s]) => [P(`M${x},${y} L${x},${n(y - 30 * s)} M${n(x + 24 * s)},${y} L${n(x + 24 * s)},${n(y - 30 * s)}`, { stroke: '#FFFFFF', sw: n(3.5 * s), round: true }),
   P(`M${x},${n(y - 28 * s)} L${n(x + 24 * s)},${n(y - 28 * s)} L${n(x + 24 * s)},${n(y - 12 * s)} L${x},${n(y - 12 * s)} Z`, { fill: c, stroke: INK, sw: n(1.5 * s) })];
+
+/** Fur: round tufts [x, y, r] in a row, outlined as one shape. */
+const fur = tufts => { const d = tufts.map(t => circle(...t)).join(' '); return [P(d, { stroke: INK, sw: LINE * 2, round: true }), P(d, { fill: 'fur' })]; };
+/** The Christmas hat, in place of the beanie: red knit with his ribs, a fur edge where the band is, a pompom on the tip. */
+const xmasHat = () => [
+  P(G.xmasHat, { fill: '#E2483D' }),
+  Gp({ clip: G.xmasHat }, [
+    P(ribs.map(ribBand).join(' '), { fill: '#C9342D', op: .75 }),
+    P(stitches(14), { stroke: '#FFFFFF', sw: 6, round: true, op: .22 }),
+    P(ribs.map(([a]) => quad(a)).join(' '), { stroke: '#7E1620', sw: THIN, round: true, op: .8 }),
+    P('M60,-30 H560 V230 H60 Z', { fill: 'dome' }), P(G.xmasFold, { fill: '#3A0008', op: .34 }),
+  ]),
+  P(G.xmasHat, ink()), P('M452,104 C436,96 418,92 398,92', ink(THIN + 1)),
+  ...fur([[90, 192, 27], [126, 188, 30], [164, 191, 29], [202, 187, 30], [240, 190, 29], [278, 187, 30], [315, 191, 29], [351, 197, 30], [387, 205, 29], [423, 209, 30], [458, 215, 29], [484, 219, 24]]),
+  P('M104,206 q12,9 25,3 M180,208 q13,8 26,1 M262,206 q12,9 25,3 M338,214 q12,10 25,5 M412,227 q12,9 24,5', { stroke: '#8FA8D6', sw: 4, round: true, op: .8 }),
+  ...fur([[508, 176, 17], [530, 170, 19], [544, 188, 17], [532, 206, 18], [510, 200, 17], [525, 188, 20]]),
+];
 
 /** Kevin in four layers, back to front: the snow behind him, his head, the snow in front, and the z's of his sleep. */
 function kevin(pose) {
@@ -149,6 +170,7 @@ function kevin(pose) {
     Gp({ clip: G.lens }, [...lensArt, P('M60,214 L404,214 L404,246 Q240,232 60,250 Z', { fill: INK, op: .22 })]),
     P(G.lens, { stroke: INK, sw: 13, round: true }),
     P('M96,226 C110,222 124,220 140,220 L300,221', { stroke: '#5F78C0', sw: 3, round: true, op: .8 }),
+    ...(pose === 'xmas' ? xmasHat() : [
     P(G.cuff, { fill: C.cuff, ...ink() }), P(G.cuffDeep, { fill: C.cuffDeep, op: .7 }),
     P(G.band, { fill: C.band, ...ink() }), P(blocks.join(' '), { fill: C.block }),
     P(G.dome, { fill: C.ribA }),
@@ -159,6 +181,7 @@ function kevin(pose) {
       P('M60,0 H500 V200 H60 Z', { fill: 'dome' }), P(G.domeShade, { fill: '#3A1C00', op: .16 }),
     ]),
     P(G.dome, ink()),
+    ]),
     (sleepy || photobomb) && [P(G.snowCap, { fill: '#FFFFFF', ...ink(THIN) }), P('M190,70 C210,80 250,82 276,70 C300,80 340,84 372,70', { stroke: '#BFD1F0', sw: 5, round: true })],
   ].filter(Boolean).flat();
   const puff = (x, y, r, op) => P(circle(x, y, r), { fill: '#FFFFFF', op });
