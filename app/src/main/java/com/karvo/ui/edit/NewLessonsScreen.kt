@@ -3,9 +3,12 @@ package com.karvo.ui.edit
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -19,7 +22,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -27,6 +29,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,13 +43,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,9 +92,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
@@ -110,7 +114,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -143,34 +154,45 @@ import com.karvo.ui.theme.AlpineBackdrop
 import com.karvo.ui.theme.AlpineTile
 import com.karvo.ui.theme.BackdropFigure
 import com.karvo.ui.theme.CardShape
-import com.karvo.ui.theme.KarvoMotion
 import com.karvo.ui.theme.alpineFieldColors
 import com.karvo.ui.theme.headerFade
 import com.karvo.ui.theme.isAlpineNight
+import com.karvo.ui.theme.reducedMotion
 import com.karvo.ui.theme.rowNumber
 import com.karvo.ui.theme.tileColor
 import com.karvo.ui.theme.underBars
 import java.time.LocalDate
+import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /** Where the trail's dots and line run, from the left edge of the rows. */
 private val TrailX = 22.dp
 private val RowHeight = 64.dp
+/** "+ Add a lesson" at rest. */
+private val BoxHeight = 72.dp
 private val TextStart = 46.dp
 /** The red of a lesson being slid away, as on Lessons. */
 private val DeleteRed = Color(0xFFFF3B3B)
 /** Let go past this share of the width, a slid lesson goes. */
 private const val DELETE_AT = 0.35f
-private fun <T> glide() = tween<T>(KarvoMotion.Medium, easing = KarvoMotion.Ease)
+/** The one pace of this page: whatever grows, shrinks or slides does it together. */
+internal const val GLIDE = 340
+internal fun <T> glide() = tween<T>(GLIDE, easing = CubicBezierEasing(.3f, 0f, .1f, 1f))
+/** What arrives shows once there is room for it; what goes is out of the way first. */
+internal fun arrive() = fadeIn(tween(220, delayMillis = 90))
+internal fun depart() = fadeOut(tween(110))
 
 /**
  * A day of lessons on one page: those already saved, and new ones, each added by answering one question at a time.
  * The messages with their Undo outlive the page, so the caller shows them.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun NewLessonsScreen(
     onBack: () -> Unit,
@@ -189,13 +211,26 @@ fun NewLessonsScreen(
     val leave = { if (unsaved > 0) confirmLeave = true else onBack() }
     BackHandler(enabled = state.unsaved > 0) { confirmLeave = true }
 
-    val box = remember { BringIntoViewRequester() }
-    // Follow the + box as it grows, shrinks and moves down; not when the page opens.
-    var settled by remember { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    val dragged by scroll.interactionSource.collectIsDraggedAsState()
+    val still = reducedMotion()
+    // Moves the page along with something growing on it, frame by frame, until nothing of it is [left] out of sight.
+    val follow: Follow = remember(scroll) {
+        { left ->
+            val end = withFrameMillis { it } + 900 // the keyboard comes or goes in this time too
+            while (withFrameMillis { it } < end && !dragged) {
+                val more = left()
+                // Focusing a field scrolls as well; whoever comes second wins, and the next frame goes on from there.
+                if (more > 0) try { scroll.scrollTo(scroll.value + if (still) more else ceil(more * .22f).toInt()) } catch (_: CancellationException) { currentCoroutineContext().ensureActive() }
+            }
+        }
+    }
+    // The + box is at the end of the page: when it grows, or a lesson lands above it, that's where to go.
+    var drafts by remember { mutableIntStateOf(state.drafts.size) }
     LaunchedEffect(state.asking?.question, state.drafts.size) {
-        if (!settled) { settled = true; return@LaunchedEffect }
-        delay(KarvoMotion.Medium.toLong())
-        box.bringIntoView()
+        val grows = state.asking != null || state.drafts.size > drafts
+        drafts = state.drafts.size
+        if (grows) follow { scroll.maxValue - scroll.value }
     }
 
     AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(canLeave = { unsaved == 0 }, onBack = leave)) {
@@ -211,11 +246,15 @@ fun NewLessonsScreen(
                 )
             },
             // While typing an answer the keyboard needs the room (and Save waits for the answers anyway).
-            bottomBar = { if (!WindowInsets.isImeVisible || state.asking == null) SaveBar(state) { vm.save(onSaved) } },
+            bottomBar = {
+                AnimatedVisibility(!WindowInsets.isImeVisible || state.asking == null, enter = arrive() + expandVertically(glide(), Alignment.Top), exit = depart() + shrinkVertically(glide(), Alignment.Top)) {
+                    SaveBar(state) { vm.save(onSaved) }
+                }
+            },
         ) { padding ->
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(underBars(padding)).padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Column(Modifier.verticalScroll(scroll).padding(underBars(padding)).padding(horizontal = 16.dp, vertical = 8.dp)) {
                 DayPicker(state.date, state.today, state.daysWithLessons, vm::setDate)
-                AnimatedVisibility(state.paidMonthNote != null) {
+                AnimatedVisibility(state.paidMonthNote != null, enter = arrive() + expandVertically(glide(), Alignment.Top), exit = depart() + shrinkVertically(glide(), Alignment.Top)) {
                     val month = remember { state.paidMonthNote }
                     (state.paidMonthNote ?: month)?.let {
                         Text(stringResource(R.string.paid_month_note_lessons, monthTitle(it)), Modifier.padding(start = 4.dp, top = 12.dp),
@@ -228,18 +267,19 @@ fun NewLessonsScreen(
                     contentKey = { it.date to it.loaded },
                     transitionSpec = {
                         val way = targetState.date.compareTo(initialState.date).let { if (it > 0) 1 else if (it < 0) -1 else 0 }
-                        (fadeIn(glide()) + slideInHorizontally(glide()) { it / 5 * way }) togetherWith
-                            (fadeOut(tween(150)) + slideOutHorizontally(glide()) { -it / 5 * way }) using SizeTransform(clip = false) { _, _ -> glide() }
+                        (arrive() + slideInHorizontally(glide()) { it / 6 * way }) togetherWith
+                            (depart() + slideOutHorizontally(glide()) { -it / 6 * way }) using SizeTransform(clip = false) { _, _ -> glide() }
                     },
                     label = "day",
                 ) { page ->
-                    if (page.loaded) DayRows(page.items, state, vm, onOpenLesson, onDeleted, onRemoved, onAddPick = { addingPick = true })
+                    if (page.loaded) DayRows(page.items, state, vm, onOpenLesson, onDeleted, onRemoved, onAddPick = { addingPick = true }, follow)
                     else Spacer(Modifier.fillMaxWidth())
                 }
-                Box(Modifier.bringIntoViewRequester(box)) { AddBox(state, vm, onAddPick = { addingPick = true }) }
+                AddBox(state, vm, onAddPick = { addingPick = true })
+                val hint by animateFloatAsState(if (state.items.isEmpty() || state.asking != null) 0f else 1f, glide(), label = "hint")
                 if (state.items.isNotEmpty()) Text(
                     stringResource(if (state.items.size > 1) R.string.lessons_hint else R.string.lessons_hint_one),
-                    Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = TextAlign.Center,
+                    Modifier.fillMaxWidth().padding(top = 12.dp).graphicsLayer { alpha = hint }, textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -256,21 +296,33 @@ fun NewLessonsScreen(
     )
 }
 
+private typealias Follow = suspend (left: () -> Int) -> Unit
+
 private data class DayPage(val date: LocalDate, val loaded: Boolean, val items: List<DayItem>)
 
 @Composable
 private fun SaveBar(state: NewLessonsUiState, onSave: () -> Unit) {
     val n = state.drafts.size
+    val scheme = MaterialTheme.colorScheme
+    val alpine = isAlpineNight()
+    val on by animateFloatAsState(if (state.canSave) 1f else 0f, glide(), label = "on")
+    val off = scheme.onSurface.copy(alpha = .12f)
+    val full = if (alpine) accentGold() else scheme.primary
+    val fill = lerp(off, full, on)
+    val ink = lerp(scheme.onSurface.copy(alpha = .38f), if (alpine) Color(0xFF2B1C00) else scheme.onPrimary, on)
     Button(
         onClick = onSave,
         enabled = state.canSave,
-        colors = if (isAlpineNight()) ButtonDefaults.buttonColors(containerColor = accentGold(), contentColor = Color(0xFF2B1C00)) else ButtonDefaults.buttonColors(),
-        modifier = Modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp).fillMaxWidth().heightIn(min = 54.dp),
+        colors = ButtonDefaults.buttonColors(fill, ink, fill, ink),
+        modifier = Modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp).fillMaxWidth().heightIn(min = 54.dp)
+            // Lit up once there is something to save. Only behind the full colour: a shadow shows through glass.
+            .then(if (alpine && on == 1f) Modifier.shadow(14.dp, CircleShape, ambientColor = full, spotColor = full) else Modifier),
     ) {
-        Text(
+        AnimatedContent(
             if (n == 0) stringResource(R.string.save) else pluralStringResource(R.plurals.save_lessons, n, n, formatDuration(state.totalMinutes.toLong())),
-            style = MaterialTheme.typography.titleMedium,
-        )
+            transitionSpec = { arrive() togetherWith depart() using SizeTransform(clip = false) { _, _ -> glide() } },
+            contentAlignment = Alignment.Center, label = "save",
+        ) { Text(it, style = MaterialTheme.typography.titleMedium, maxLines = 1) }
     }
 }
 
@@ -280,6 +332,8 @@ private class Lift(val key: Long, val from: Int, val count: Int, val step: Float
     var dy by mutableFloatStateOf(0f)
     /** The place it would take now. */
     var to by mutableIntStateOf(from)
+    /** Let go: it settles into its place. */
+    var dropped by mutableStateOf(false)
     /** The order it was dropped into: once the rows have it, nothing is shifted any more. */
     var landed by mutableStateOf<List<Long>?>(null)
 }
@@ -294,6 +348,7 @@ private fun DayRows(
     onDeleted: (Lesson) -> Unit,
     onRemoved: (() -> Unit) -> Unit,
     onAddPick: () -> Unit,
+    follow: Follow,
 ) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -320,9 +375,10 @@ private fun DayRows(
         if (at + by in order.indices) { order.add(at + by, order.removeAt(at)); vm.reorder(order); true } else false
     }
     val drop: () -> Unit = {
-        lift?.takeIf { it.landed == null }?.let { l ->
+        lift?.takeIf { !it.dropped }?.let { l ->
+            l.dropped = true
             scope.launch {
-                animate(l.dy, (l.to - l.from) * l.step, animationSpec = tween(160)) { value, _ -> l.dy = value }
+                animate(l.dy, (l.to - l.from) * l.step, animationSpec = spring(stiffness = 450f, visibilityThreshold = 1f)) { value, _ -> l.dy = value }
                 val order = current.map { it.key }.toMutableList()
                 if (order.getOrNull(l.from) == l.key && order.size == l.count) {
                     order.add(l.to, order.removeAt(l.from))
@@ -339,32 +395,29 @@ private fun DayRows(
         shown.forEach { item ->
             key(item.key) {
                 val index = keys.indexOf(item.key)
-                val gone = index < 0
-                val visible = remember { MutableTransitionState(item.key in born) }
-                visible.targetState = !gone
-                if (gone) LaunchedEffect(visible.isIdle) { if (visible.isIdle && !visible.currentState) leaving.removeAll { it.second.key == item.key } }
                 val mine = moving?.key == item.key
-                val aside = when {
-                    moving == null || mine || gone -> 0f
-                    index > moving.from && index <= moving.to -> -moving.step
-                    index < moving.from && index >= moving.to -> moving.step
-                    else -> 0f
-                }
-                val shift by animateFloatAsState(aside, if (moving == null) snap() else spring(dampingRatio = .85f, stiffness = 420f), label = "aside")
-                val up by animateFloatAsState(if (mine && moving?.landed == null) 1f else 0f, label = "lift")
-                AnimatedVisibility(
-                    visible,
-                    Modifier.zIndex(if (mine) 1f else 0f).graphicsLayer {
-                        translationY = if (moving == null) 0f else if (mine) moving.dy else shift
-                        scaleX = 1f + .02f * up; scaleY = scaleX
+                val up by animateFloatAsState(if (mine && moving?.dropped == false) 1f else 0f, spring(stiffness = 500f), label = "lift")
+                val aside by animateFloatAsState(
+                    when {
+                        moving == null || mine || index < 0 -> 0f
+                        index > moving.from && index <= moving.to -> -moving.step
+                        index < moving.from && index >= moving.to -> moving.step
+                        else -> 0f
                     },
-                    enter = fadeIn(glide()) + expandVertically(glide()),
-                    exit = fadeOut(tween(KarvoMotion.Short)) + shrinkVertically(tween(KarvoMotion.Short, easing = KarvoMotion.Ease)),
+                    // Stiffer than the dropped row, so the others are in place before it lands.
+                    if (moving == null) snap() else spring(stiffness = 700f, visibilityThreshold = 1f), label = "aside",
+                )
+                Coming(
+                    here = index >= 0, atOnce = item.key in born, onGone = { leaving.removeAll { it.second.key == item.key } },
+                    Modifier.zIndex(if (mine || up > 0f) 1f else 0f).graphicsLayer {
+                        translationY = if (moving == null) 0f else if (mine) moving.dy else aside
+                        scaleX = 1f + .025f * up; scaleY = scaleX
+                    },
                 ) {
                     val reach by rememberUpdatedState(remove)
                     DayRow(
                         item, state,
-                        first = index <= 0, last = index == items.lastIndex, lifted = up, calmLine = moving != null,
+                        first = index == 0, last = index == items.lastIndex, here = index >= 0, atOnce = item.key in born, lifted = up, calmLine = moving?.dropped == false,
                         onClick = { if (item.saved != null) onOpenLesson(item.saved.id) else vm.open(if (state.openKey == item.key) null else item.key) },
                         onRemove = { reach(item) },
                         onMove = { move(item, it) },
@@ -384,27 +437,42 @@ private fun DayRows(
                                 // shortcut: the page doesn't scroll while dragging, add it if days get longer than a screen
                             ) { change, by ->
                                 change.consume()
-                                lift?.takeIf { it.key == item.key && it.landed == null }?.let { l ->
+                                lift?.takeIf { it.key == item.key && !it.dropped }?.let { l ->
                                     l.dy = (l.dy + by.y).coerceIn(-l.from * l.step, (l.count - 1 - l.from) * l.step)
                                     val to = l.from + (l.dy / l.step).roundToInt()
                                     if (to != l.to) { l.to = to; haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
                                 }
                             }
                         },
-                        onAddPick = onAddPick, vm = vm,
+                        onAddPick = onAddPick, vm = vm, follow = follow,
                     )
                 }
             }
         }
         // The last stretch of the dashed line, down to the + box.
         val gold = accentGold()
-        Spacer(Modifier.fillMaxWidth().height(12.dp).drawBehind { if (items.isNotEmpty()) dashed(gold, 0f, size.height) })
+        val line by animateFloatAsState(if (items.isEmpty()) 0f else 1f, glide(), label = "line")
+        Spacer(Modifier.fillMaxWidth().height(12.dp).drawBehind { dashed(gold.copy(alpha = line), 0f, size.height) })
     }
+}
+
+/** A row that makes room for itself when it comes ([atOnce]: it was already there) and closes up when it is no longer [here]. */
+@Composable
+private fun Coming(here: Boolean, atOnce: Boolean, onGone: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
+    val visible = remember { MutableTransitionState(atOnce) }
+    visible.targetState = here
+    val gone by rememberUpdatedState(onGone)
+    LaunchedEffect(here, visible.isIdle) { if (!here && visible.isIdle && !visible.currentState) gone() }
+    AnimatedVisibility(
+        visible, modifier,
+        enter = arrive() + expandVertically(glide(), Alignment.Top),
+        exit = fadeOut(tween(180)) + shrinkVertically(glide(), Alignment.Top),
+    ) { content() }
 }
 
 private fun DrawScope.dashed(color: Color, from: Float, to: Float) {
     val x = TrailX.toPx()
-    drawLine(color.copy(alpha = .75f), Offset(x, from), Offset(x, to), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())))
+    drawLine(color.copy(alpha = .75f * color.alpha), Offset(x, from), Offset(x, to), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())))
 }
 
 @Composable
@@ -413,6 +481,9 @@ private fun DayRow(
     state: NewLessonsUiState,
     first: Boolean,
     last: Boolean,
+    /** False while it goes: the trail through it stays as it was. */
+    here: Boolean,
+    atOnce: Boolean,
     /** 0 to 1: how much the row is lifted off the page. */
     lifted: Float,
     /** The trail's line steps back while a row is being moved. */
@@ -423,6 +494,7 @@ private fun DayRow(
     hold: Modifier,
     onAddPick: () -> Unit,
     vm: NewLessonsViewModel,
+    follow: Follow,
 ) {
     val draft = item.draft
     val minutes = draft?.minutes ?: item.saved!!.durationMinutes
@@ -431,6 +503,15 @@ private fun DayRow(
     val rate = state.rate(if (draft != null) draft.rateId else item.saved!!.rateId)
     val color = rate?.let { Color(it.color) } ?: MaterialTheme.colorScheme.primary
     val gold = accentGold()
+    // The trail's ends change hands softly when rows come, go or swap.
+    val ends = remember { BooleanArray(2) }
+    if (here) { ends[0] = first; ends[1] = last }
+    val begins by animateFloatAsState(if (ends[0]) 1f else 0f, glide(), label = "begins")
+    val finishes by animateFloatAsState(if (ends[1]) 1f else 0f, glide(), label = "finishes")
+    val faint by animateFloatAsState(if (calmLine) .3f else 1f, glide(), label = "faint")
+    val dotSize = remember { Animatable(if (atOnce) 1f else 0f) }
+    LaunchedEffect(Unit) { dotSize.animateTo(1f, spring(dampingRatio = .5f, stiffness = 300f)) }
+    val haptics = LocalHapticFeedback.current
     var slid by remember { mutableFloatStateOf(0f) }
     var width by remember { mutableIntStateOf(1) }
     val toDelete = { (slid / (width * DELETE_AT)).coerceIn(0f, 1f) }
@@ -443,14 +524,19 @@ private fun DayRow(
                 val tracker = VelocityTracker()
                 val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over -> if (over > 0) { change.consume(); slid = over } } ?: return@awaitEachGesture
                 tracker.addPosition(start.uptimeMillis, start.position)
+                var past = false
                 horizontalDrag(start.id) { change ->
                     tracker.addPosition(change.uptimeMillis, change.position)
                     slid = (slid + change.positionChange().x).coerceAtLeast(0f)
                     change.consume()
+                    // A tick when letting go starts to mean delete, and when it stops.
+                    if ((slid > width * DELETE_AT) != past) { past = !past; haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
                 }
-                val go = slid > width * DELETE_AT || tracker.calculateVelocity().x > 1500f
+                val speed = tracker.calculateVelocity().x
+                val go = speed > 1500f || (slid > width * DELETE_AT && speed > -500f)
                 launch {
-                    animate(slid, if (go) width.toFloat() else 0f, animationSpec = tween(180)) { value, _ -> slid = value }
+                    // It leaves, or comes back, at the speed the finger gave it.
+                    animate(slid, if (go) width.toFloat() else 0f, speed, spring(stiffness = if (go) 600f else 400f, visibilityThreshold = 1f)) { value, _ -> slid = value.coerceAtLeast(0f) }
                     if (go) remove()
                 }
             }
@@ -460,7 +546,14 @@ private fun DayRow(
     val upLabel = stringResource(R.string.move_up)
     val downLabel = stringResource(R.string.move_down)
     val shape = RoundedCornerShape(20.dp)
-    Box(Modifier.fillMaxWidth().onSizeChanged { width = it.width }) {
+    // Opened low on the page: up from behind Save.
+    val open = draft != null && state.openKey == item.key
+    val saveBar = with(LocalDensity.current) { 84.dp.roundToPx() } + WindowInsets.navigationBars.getBottom(LocalDensity.current)
+    var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    LaunchedEffect(open) {
+        if (open) follow { place?.takeIf { it.isAttached }?.let { it.positionInRoot().y.roundToInt() + it.size.height + saveBar - it.findRootCoordinates().size.height } ?: 0 }
+    }
+    Box(Modifier.fillMaxWidth().onPlaced { place = it }.onSizeChanged { width = it.width }) {
         Box(Modifier.height(RowHeight).padding(start = 10.dp), contentAlignment = Alignment.CenterStart) {
             Icon(Icons.Filled.Delete, null, tint = DeleteRed, modifier = Modifier.size(28.dp).graphicsLayer {
                 alpha = toDelete(); scaleX = .3f + .7f * toDelete(); scaleY = scaleX
@@ -475,12 +568,12 @@ private fun DayRow(
                     val dot = lerp(color, DeleteRed, red)
                     val mid = RowHeight.toPx() / 2
                     val x = TrailX.toPx()
-                    val line = dot.copy(alpha = if (calmLine) .12f else .4f)
+                    val line = dot.copy(alpha = .4f * faint * (1f - lifted))
                     if (red > 0f) drawRoundRect(DeleteRed.copy(alpha = .16f * red), size = Size(size.width, RowHeight.toPx()), cornerRadius = CornerRadius(20.dp.toPx()))
-                    if (!first) drawLine(line, Offset(x, 0f), Offset(x, mid), 2.dp.toPx())
-                    if (last) dashed(if (calmLine) gold.copy(alpha = .3f) else gold, mid + 8.dp.toPx(), size.height)
-                    else drawLine(line, Offset(x, mid), Offset(x, size.height), 2.dp.toPx())
-                    drawCircle(dot, (5f + 2f * red) * density, Offset(x, mid))
+                    drawLine(line, Offset(x, 0f), Offset(x, mid), 2.dp.toPx(), alpha = 1f - begins)
+                    dashed(gold.copy(alpha = finishes * faint * (1f - lifted)), mid + 8.dp.toPx(), size.height)
+                    drawLine(line, Offset(x, mid), Offset(x, size.height), 2.dp.toPx(), alpha = 1f - finishes)
+                    drawCircle(dot, (5f + 2f * red) * density * dotSize.value, Offset(x, mid))
                 },
         ) {
             Row(
@@ -515,9 +608,9 @@ private fun DayRow(
                 }
             }
             if (draft != null) AnimatedVisibility(
-                state.openKey == item.key,
-                enter = fadeIn(glide()) + expandVertically(glide()),
-                exit = fadeOut(tween(150)) + shrinkVertically(tween(KarvoMotion.Short, easing = KarvoMotion.Ease)),
+                open,
+                enter = arrive() + expandVertically(glide(), Alignment.Top),
+                exit = depart() + shrinkVertically(glide(), Alignment.Top),
             ) {
                 AlpineTile(Modifier.padding(start = TextStart, bottom = 14.dp, top = 2.dp), RoundedCornerShape(20.dp)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -602,7 +695,8 @@ private fun AddBox(state: NewLessonsUiState, vm: NewLessonsViewModel, onAddPick:
     AnimatedContent(
         targetState = state.asking,
         contentKey = { it != null },
-        transitionSpec = { fadeIn(tween(KarvoMotion.Short, 80)) togetherWith fadeOut(tween(120)) using SizeTransform(clip = false) { _, _ -> glide() } },
+        // No size change here: the glass itself grows out of the box, and closes back to its size.
+        transitionSpec = { fadeIn(tween(200, if (targetState == null) 180 else 0)) togetherWith fadeOut(tween(200, if (targetState == null) 140 else 0)) using null },
         label = "box",
     ) { asking ->
         if (asking == null) {
@@ -610,7 +704,7 @@ private fun AddBox(state: NewLessonsUiState, vm: NewLessonsViewModel, onAddPick:
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 72.dp)
+                    .heightIn(min = BoxHeight)
                     .clip(CardShape)
                     .clickable(onClick = vm::startAsking)
                     .drawBehind {
@@ -625,12 +719,26 @@ private fun AddBox(state: NewLessonsUiState, vm: NewLessonsViewModel, onAddPick:
                 Icon(Icons.Filled.Add, null, Modifier.size(28.dp), tint = gold)
                 Text(stringResource(if (state.items.isEmpty()) R.string.add_a_lesson else R.string.add_another_lesson), style = MaterialTheme.typography.titleMedium)
             }
-        } else AlpineTile(Modifier.fillMaxWidth()) { Questions(asking, state, vm, onAddPick) }
+        } else {
+            val open by transition.animateFloat({ glide() }, label = "open") { if (it == EnterExitState.Visible) 1f else 0f }
+            // What's written goes first, so it never shows through "Add another lesson".
+            val ink by transition.animateFloat({ if (targetState == EnterExitState.Visible) tween(220, 90) else tween(110) }, label = "ink") { if (it == EnterExitState.Visible) 1f else 0f }
+            AlpineTile(Modifier.fillMaxWidth()) {
+                Box(Modifier.graphicsLayer { alpha = ink }.clipToBounds().layout { measurable, constraints ->
+                    val all = measurable.measure(constraints)
+                    val small = BoxHeight.roundToPx().coerceAtMost(all.height)
+                    layout(all.width, small + ((all.height - small) * open).roundToInt()) { all.place(0, 0) }
+                }) { Questions(asking, state, vm, onAddPick) }
+            }
+        }
     }
 }
 
 @Composable
 private fun Questions(asking: Asking, state: NewLessonsUiState, vm: NewLessonsViewModel, onAddPick: () -> Unit) {
+    val focus = LocalFocusManager.current
+    // The keyboard goes with the question that needed it, not after it.
+    LaunchedEffect(asking.question) { if (asking.question != Question.Name) focus.clearFocus() }
     Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 18.dp)) {
         val at = state.questions.indexOf(asking.question)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -650,7 +758,7 @@ private fun Questions(asking: Asking, state: NewLessonsUiState, vm: NewLessonsVi
             contentKey = { it.question },
             transitionSpec = {
                 val way = if (targetState.question > initialState.question) 1 else -1
-                (fadeIn(glide()) + slideInHorizontally(glide()) { it / 5 * way }) togetherWith (fadeOut(tween(120)) + slideOutHorizontally(glide()) { -it / 5 * way }) using
+                (arrive() + slideInHorizontally(glide()) { it / 6 * way }) togetherWith (depart() + slideOutHorizontally(glide()) { -it / 6 * way }) using
                     SizeTransform(clip = false) { _, _ -> glide() }
             },
             label = "question",
@@ -696,7 +804,8 @@ private fun Questions(asking: Asking, state: NewLessonsUiState, vm: NewLessonsVi
 @Composable
 private fun NameQuestion(draft: Draft, state: NewLessonsUiState, vm: NewLessonsViewModel) {
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    // The keyboard comes once the box is open: both at once stutter.
+    LaunchedEffect(Unit) { delay(GLIDE.toLong()); focus.requestFocus() }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(
             value = draft.student, onValueChange = { t -> vm.changeAnswer { it.copy(student = t) } }, label = { Text(stringResource(R.string.student)) },

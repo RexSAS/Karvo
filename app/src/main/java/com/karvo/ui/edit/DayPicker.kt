@@ -2,9 +2,9 @@ package com.karvo.ui.edit
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -34,12 +34,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -55,7 +62,6 @@ import com.karvo.domain.dayTitle
 import com.karvo.domain.monthTitle
 import com.karvo.ui.components.accentGold
 import com.karvo.ui.theme.HorizonLine
-import com.karvo.ui.theme.KarvoMotion
 import com.karvo.ui.theme.isAlpineNight
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -83,22 +89,31 @@ fun DayPicker(date: LocalDate, today: LocalDate, withLessons: Set<LocalDate>, on
     var openMonth by rememberSaveable { mutableStateOf<String?>(null) }
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            val name = when (date) {
-                today -> stringResource(R.string.today)
-                today.minusDays(1) -> stringResource(R.string.yesterday)
-                else -> date.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
+            AnimatedContent(
+                date, Modifier.weight(1f).semantics(mergeDescendants = true) { heading() },
+                transitionSpec = {
+                    val way = if (targetState > initialState) 1 else -1
+                    (arrive() + slideInHorizontally(glide()) { it / 12 * way }) togetherWith (depart() + slideOutHorizontally(glide()) { -it / 12 * way }) using SizeTransform(clip = false)
+                },
+                label = "title",
+            ) { shown ->
+                val name = when (shown) {
+                    today -> stringResource(R.string.today)
+                    today.minusDays(1) -> stringResource(R.string.yesterday)
+                    else -> shown.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(name, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.alignByBaseline(), maxLines = 1)
+                    Text(
+                        DateTimeFormatter.ofPattern(if (shown.year == today.year) "d MMMM" else "d MMMM yyyy", locale).format(shown),
+                        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.alignByBaseline(), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-            Row(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(name, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.alignByBaseline(), maxLines = 1)
-                Text(
-                    DateTimeFormatter.ofPattern(if (date.year == today.year) "d MMMM" else "d MMMM yyyy", locale).format(date),
-                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.alignByBaseline(), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
+            val icon by animateColorAsState(if (openMonth != null) accentGold() else MaterialTheme.colorScheme.primary, glide(), label = "icon")
             IconButton(onClick = { openMonth = if (openMonth == null) YearMonth.from(date).toString() else null }) {
-                Icon(Icons.Filled.CalendarMonth, stringResource(R.string.calendar),
-                    tint = if (openMonth != null) accentGold() else MaterialTheme.colorScheme.primary)
+                Icon(Icons.Filled.CalendarMonth, stringResource(R.string.calendar), tint = icon)
             }
         }
         val strip = stripDays(date, today)
@@ -114,14 +129,27 @@ fun DayPicker(date: LocalDate, today: LocalDate, withLessons: Set<LocalDate>, on
                     from == null && to == null -> targetState.second.last().compareTo(initialState.second.last())
                     else -> 0
                 }.let { if (it > 0) 1 else if (it < 0) -1 else 0 }
-                (fadeIn(tween(KarvoMotion.Short)) + slideInHorizontally(tween(KarvoMotion.Medium, easing = KarvoMotion.Ease)) { it / 4 * way }) togetherWith
-                    (fadeOut(tween(120)) + slideOutHorizontally(tween(KarvoMotion.Medium, easing = KarvoMotion.Ease)) { -it / 4 * way }) using
-                    SizeTransform { _, _ -> tween(KarvoMotion.Medium, easing = KarvoMotion.Ease) }
+                (arrive() + slideInHorizontally(glide()) { it / 6 * way }) togetherWith (depart() + slideOutHorizontally(glide()) { -it / 6 * way }) using
+                    SizeTransform { _, _ -> glide() }
             },
             label = "days",
         ) { (month, days) ->
-            if (month == null) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                days.forEach { DayCell(it, it == date, today, it in withLessons, named = true, onPick) }
+            if (month == null) {
+                // One piece of glass that slides to the chosen day. (A strip on its way out no longer holds it: it keeps the last place.)
+                val place = remember { intArrayOf(days.indexOf(date)) }
+                if (date in days) place[0] = days.indexOf(date)
+                val at by animateFloatAsState(place[0].toFloat(), spring(dampingRatio = .8f, stiffness = 420f), label = "chosen")
+                val fill = if (isAlpineNight()) Color.White.copy(alpha = .10f) else MaterialTheme.colorScheme.secondaryContainer
+                val edge = if (isAlpineNight()) Color.White.copy(alpha = .24f) else Color.Transparent
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).drawBehind {
+                    val cell = Size(size.width / 7, size.height)
+                    val corner = CornerRadius(16.dp.toPx())
+                    val line = 1.dp.toPx()
+                    drawRoundRect(fill, Offset(at * cell.width, 0f), cell, corner)
+                    drawRoundRect(edge, Offset(at * cell.width + line / 2, line / 2), Size(cell.width - line, cell.height - line), corner, Stroke(line))
+                }) {
+                    days.forEach { DayCell(it, it == date, today, it in withLessons, named = true, onPick) }
+                }
             } else MonthGrid(YearMonth.parse(month), date, today, withLessons, onMonth = { openMonth = it.toString() }, onPick = { openMonth = null; onPick(it) })
         }
         Spacer(Modifier.height(8.dp))
@@ -162,11 +190,12 @@ private fun RowScope.DayCell(day: LocalDate, chosen: Boolean, today: LocalDate, 
     val scheme = MaterialTheme.colorScheme
     val glass = isAlpineNight()
     val spoken = dayTitle(day) + if (lessons) ", " + stringResource(R.string.day_has_lessons) else ""
+    val dot by animateFloatAsState(if (lessons) 1f else 0f, glide(), label = "dot")
     Column(
         Modifier
             .weight(1f)
             .clip(shape)
-            .then(if (!chosen) Modifier else if (glass) Modifier.background(Color.White.copy(alpha = .10f)).border(1.dp, Color.White.copy(alpha = .24f), shape) else Modifier.background(scheme.secondaryContainer))
+            .then(if (!chosen || named) Modifier else if (glass) Modifier.background(Color.White.copy(alpha = .10f)).border(1.dp, Color.White.copy(alpha = .24f), shape) else Modifier.background(scheme.secondaryContainer))
             .clickable { onPick(day) }
             .clearAndSetSemantics { contentDescription = spoken; selected = chosen; onClick { onPick(day); true } }
             .padding(vertical = if (named) 8.dp else 7.dp),
@@ -178,6 +207,6 @@ private fun RowScope.DayCell(day: LocalDate, chosen: Boolean, today: LocalDate, 
             day.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge,
             color = when { day == today -> accentGold(); day > today -> scheme.onSurfaceVariant; else -> scheme.onSurface },
         )
-        Box(Modifier.size(5.dp).then(if (lessons) Modifier.background(scheme.primary, CircleShape) else Modifier))
+        Box(Modifier.size(5.dp).graphicsLayer { alpha = dot; scaleX = dot; scaleY = dot }.background(scheme.primary, CircleShape))
     }
 }
