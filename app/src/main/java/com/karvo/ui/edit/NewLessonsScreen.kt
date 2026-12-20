@@ -556,13 +556,6 @@ private fun Hours(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         state.quickPicks?.let { picks ->
-            // A length that isn't one of the shortcuts gets a button of its own.
-            if (lastMinutes != null && lastMinutes !in picks) {
-                val text = formatDuration(lastMinutes.toLong())
-                val spoken = text + ", " + stringResource(R.string.last_time)
-                FilterChip(selected = draft.minutes == lastMinutes, onClick = { onPick(lastMinutes) }, label = { Text(text) }, border = lastBorder(),
-                    modifier = Modifier.semantics { contentDescription = spoken })
-            }
             QuickPickRow(picks, selected = draft.minutes.takeIf { it > 0 }, onPick = onPick, onAdd = onAddPick, onDelete = vm::removeQuickPick, onReorder = vm::reorderQuickPicks, last = lastMinutes)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

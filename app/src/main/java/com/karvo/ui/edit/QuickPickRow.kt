@@ -234,6 +234,12 @@ fun QuickPickRow(
                 }
             },
     ) {
+        // Not one of the shortcuts: a button of its own, first, that can't be moved or deleted.
+        if (last != null && last !in picks) {
+            val text = formatDuration(last.toLong())
+            val spoken = text + ", " + stringResource(R.string.last_time)
+            FilterChip(selected == last, onClick = { pick(last) }, label = { Text(text) }, border = lastBorder(), modifier = Modifier.semantics { contentDescription = spoken })
+        }
         order.forEach { minutes ->
             key(minutes) { // keyed: a chip keeps its state as it moves
                 val isLifted = lifted == minutes
