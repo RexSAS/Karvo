@@ -4,7 +4,12 @@ All notable changes to Karvo are listed here. Versions 1.0–1.3 were released a
 
 ## [4.1] — unreleased
 
+### Added
+- **News from Karvo** in Settings: every current announcement, also the ones you closed, to read again.
+- Big announcements can have **several pages to swipe through**, and an announcement's button can open a place in Karvo (a new lesson, Athletes, Overview, Settings, Backups).
+
 ### Changed
+- Announcements on Lessons show **one card at a time** ("1 of 2"): closing it brings the next.
 - **Updates from Google Play**: Karvo looks for a new version every time it's opened, not only when it starts from scratch. "No thanks" keeps the same version from asking again until the next day.
 
 ## [4.0.2] — 2026-12-17

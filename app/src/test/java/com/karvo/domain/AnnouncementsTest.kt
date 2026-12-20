@@ -28,6 +28,19 @@ class AnnouncementsTest {
         assertEquals("Gone", parseAnnouncements(file, "en", "4.0", today.minusDays(1)).first { it.id == "old" }.text)
     }
 
+    @Test fun pagesPlacesAndNewerVersionsOnly() {
+        val tour = """[{"id":"tour","from":"4.1","button":{"en":"Try it","it":"Provala","open":"new-lesson"},
+          "pages":[{"title":{"en":"One"},"text":{"en":"First"}},{"text":{"en":"Second","it":"Seconda"},"kevin":"sleepy"}]},
+          {"id":"unknown","text":{"en":"x"},"button":{"en":"Go","open":"moon"}},
+          {"id":"gap","text":{"en":"x"},"pages":[{"title":{"en":"No text"}}]},
+          {"id":"empty","pages":[]}]"""
+        val (a, unknown) = parseAnnouncements(tour, "it", "4.1", today).also { assertEquals(2, it.size) }
+        assertEquals(listOf(AnnouncementPage("One", "First", AnnouncementKevin.Idle), AnnouncementPage(null, "Seconda", AnnouncementKevin.Sleepy)), a.pages)
+        assertEquals(listOf("One", "First", "Provala", AnnouncementPlace.NewLesson, true), listOf(a.title, a.text, a.button, a.open, a.big))
+        assertEquals(null, unknown.button) // a place this Karvo doesn't know: no dead button
+        assertEquals(listOf("unknown"), parseAnnouncements(tour, "en", "4.0.2", today).map { it.id })
+    }
+
     @Test fun brokenFileShowsNothing() = assertEquals(emptyList<Announcement>(), parseAnnouncements("{oops", "en", "4.0", today))
 
     @Test fun versions() {

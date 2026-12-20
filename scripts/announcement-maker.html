@@ -16,8 +16,11 @@
   section { background:#10173a; border:1px solid var(--line); border-radius:16px; padding:16px 18px; margin-bottom:16px; }
   h2 { font:600 16px var(--disp); margin:0 0 10px; color:var(--gold); }
   label { display:block; font-size:13px; color:var(--mist); margin:10px 0 4px; }
-  input[type=text], input[type=url], input[type=date], textarea { width:100%; background:#0a1028; color:var(--snow); border:1px solid var(--line); border-radius:10px; padding:9px 11px; font:inherit; }
+  input[type=text], input[type=url], input[type=date], textarea, select { width:100%; background:#0a1028; color:var(--snow); border:1px solid var(--line); border-radius:10px; padding:9px 11px; font:inherit; }
   textarea { resize:vertical; min-height:70px; }
+  .pg { border-top:1px solid var(--line); margin-top:14px; padding-top:4px; } .pg textarea { min-height:52px; }
+  .dots { display:flex; justify-content:center; gap:8px; margin-top:16px; } .dots button { width:8px; height:8px; padding:0; border:0; border-radius:8px; background:#5c6a9a; cursor:pointer; } .dots .on { width:22px; background:var(--gold); }
+  .btns button { background:none; border:0; padding:0; color:inherit; font:inherit; cursor:pointer; } .btns .fill { background:var(--gold); color:#2b1c00; border-radius:99px; padding:8px 18px; }
   .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .hint { font-size:12px; color:var(--mist); margin-top:4px; }
   .kevins { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
@@ -42,7 +45,7 @@
   .page { background:#18214a; border-radius:28px; padding:22px; width:100%; text-align:center; }
   .page img { width:150px; display:block; margin:0 auto 8px; }
   .page .t { font:500 22px var(--disp); margin:4px 0 8px; } .page .txt { color:var(--mist); font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
-  .page .btns { display:flex; justify-content:flex-end; gap:18px; margin-top:16px; font-weight:600; font-size:14px; color:#b9c6ff; } .page .btns .g { color:var(--gold); }
+  .page .btns { display:flex; justify-content:space-between; align-items:center; gap:18px; margin-top:16px; font-weight:600; font-size:14px; color:#b9c6ff; }
   .ghost { height:56px; background:#0e1530; border-radius:14px; margin-top:10px; opacity:.6; }
   .notif { background:#e9ecf3; color:#1b1f2a; border-radius:20px; padding:12px 14px; display:flex; gap:10px; margin-top:14px; }
   .notif img { width:44px; height:44px; border-radius:50%; background:#cfe0f5; object-fit:cover; object-position:50% 20%; }
@@ -58,7 +61,7 @@
 <body>
 <header>
   <h1>Karvo announcement maker</h1>
-  <p>Write it, look at the preview, copy the code. Karvo looks for news every day at 07:30 (Karvo Test: every time it opens).</p>
+  <p>Write it, look at the preview, copy the code. Karvo looks for news every time it opens, and every day at 07:30.</p>
 </header>
 <main>
 <div>
@@ -79,23 +82,33 @@
     <div class="hint">The title is optional, the text is not. Left empty, the Italian falls back to the English.</div>
   </section>
   <section>
+    <h2>More pages to swipe (optional)</h2>
+    <div class="hint">Kevin and the text above are page 1. With more pages it's always big: it opens once, when Karvo opens. Needs Karvo 4.1: older versions show only page 1.</div>
+    <div id="pages"></div>
+    <button class="go alt" id="addpage" type="button" style="margin-top:12px">Add a page</button>
+  </section>
+  <section>
     <h2>Button (optional)</h2>
     <div class="two">
       <div><label>Label · English</label><input type="text" id="btn_en" placeholder="Read more"></div>
       <div><label>Etichetta · Italiano</label><input type="text" id="btn_it" placeholder="Scopri di più"></div>
     </div>
-    <label>Link (must start with https://)</label><input type="url" id="url" placeholder="https://github.com/RexSAS/Karvo/releases/latest">
+    <label for="open">It opens</label>
+    <select id="open"><option value="">A website</option><option value="new-lesson">Karvo: new lesson</option><option value="athletes">Karvo: Athletes (Settings, if it's off)</option><option value="overview">Karvo: Overview</option><option value="settings">Karvo: Settings</option><option value="backups">Karvo: Backups</option></select>
+    <div class="hint">Karvo before 4.1 shows no button for a place in Karvo.</div>
+    <div id="urlbox"><label>Link (must start with https://)</label><input type="url" id="url" placeholder="https://github.com/RexSAS/Karvo/releases/latest"></div>
   </section>
   <section>
     <h2>When and who</h2>
     <label class="check"><input type="checkbox" id="big"> Big: show as a page (once, when Karvo opens), not as a card</label>
     <div class="hint">For rare, important news. Several lines? Press Enter in the text: the page keeps them.</div>
     <label class="check"><input type="checkbox" id="notify"> Also send a notification (at 07:30)</label>
+    <label>Show until (optional)</label><input type="date" id="until">
     <div class="two">
-      <div><label>Show until (optional)</label><input type="date" id="until"></div>
       <div><label>Only for versions older than (optional)</label><input type="text" id="below" placeholder="4.1"></div>
+      <div><label>Only for this version and later (optional)</label><input type="text" id="from" placeholder="4.1"></div>
     </div>
-    <div class="hint">"Older than 4.1" is handy for "please update": whoever already has 4.1 won't see it.</div>
+    <div class="hint">"Older than 4.1" is handy for "please update": whoever already has 4.1 won't see it. "This version and later" works from 4.1 on: 4.0 phones skip these.</div>
     <label>Id (made from the title and today; change it only to send the same thing again as new)</label><input type="text" id="id">
   </section>
 </div>
@@ -145,43 +158,78 @@ document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { lang =
 $("target").onclick = e => { const b = e.target.closest("button"); if (!b) return; file = b.dataset.file;
   document.querySelectorAll("#target button").forEach(x => x.classList.toggle("on", x === b)); render(); };
 $("id").oninput = () => { idTouched = true; render(); };
-document.querySelectorAll("input:not(#id), textarea").forEach(el => el.addEventListener("input", render));
+document.querySelectorAll("input:not(#id), textarea, select").forEach(el => el.addEventListener("input", render));
+
+// The pages after the first; pv is the page in the preview.
+let more = [], pv = 0;
+const FIELDS = [["title_en", "Title · English"], ["title_it", "Titolo · Italiano"], ["text_en", "Text · English"], ["text_it", "Testo · Italiano"]];
+function drawPages() {
+  $("pages").innerHTML = more.map((p, i) => `<div class="pg"><div class="row" style="justify-content:space-between"><b>Page ${i + 2}</b><button class="go alt" type="button" data-remove="${i}">Remove</button></div>` +
+    `<label>Kevin<select data-i="${i}" data-f="kevin">${KEVINS.map(k => `<option value="${k.key}" ${k.key === p.kevin ? "selected" : ""}>${k.name}</option>`).join("")}</select></label><div class="two">` +
+    FIELDS.map(([f, l]) => `<label>${l}${f.startsWith("text") ? `<textarea data-i="${i}" data-f="${f}">${esc(p[f])}</textarea>` : `<input type="text" data-i="${i}" data-f="${f}" value="${esc(p[f])}">`}</label>`).join("") + `</div></div>`).join("");
+}
+$("addpage").onclick = () => { more.push({ kevin: "idle", title_en: "", title_it: "", text_en: "", text_it: "" }); pv = more.length; drawPages(); render(); };
+$("pages").onclick = e => { const i = e.target.dataset.remove; if (i === undefined) return; more.splice(i, 1); pv = 0; drawPages(); render(); };
+$("pages").addEventListener("input", e => { const { i, f } = e.target.dataset; more[i][f] = e.target.value; pv = +i + 1; render(); });
+$("pv-page").onclick = e => { const p = e.target.dataset.page; if (p !== undefined) { pv = +p; render(); } };
 
 const v = id => $(id).value.trim();
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const slug = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
 const pick = (en, it) => (lang === "it" && it) ? it : en;
 
+/** One page as the file has it: { title, text, kevin }. */
+function page(k, title_en, title_it, text_en, text_it) {
+  const p = {};
+  if (title_en || title_it) p.title = { en: title_en || title_it, it: title_it || title_en };
+  p.text = { en: text_en || text_it, it: text_it || text_en };
+  if (k !== "idle") p.kevin = k;
+  return p;
+}
+const allPages = () => [page(kevin, v("title_en"), v("title_it"), v("text_en"), v("text_it")),
+  ...more.map(p => page(p.kevin, ...FIELDS.map(([f]) => p[f].trim())))];
+
 function announcement() {
-  const a = { id: v("id") };
-  if (v("title_en") || v("title_it")) a.title = { en: v("title_en") || v("title_it"), it: v("title_it") || v("title_en") };
-  a.text = { en: v("text_en") || v("text_it"), it: v("text_it") || v("text_en") };
-  if (v("url")) a.button = { en: v("btn_en") || "Open", it: v("btn_it") || v("btn_en") || "Apri", url: v("url") };
-  if ($("big").checked) a.big = true;
+  const a = { id: v("id") }, pages = allPages();
+  // Karvo before 4.1 doesn't know "from", but skips an announcement without a text at the top: then it's only in pages.
+  if (!v("from")) Object.assign(a, pages[0]);
+  if (v("from") || pages.length > 1) a.pages = pages;
+  const place = $("open").value;
+  if (place) { if (v("btn_en") || v("btn_it")) a.button = { en: v("btn_en") || v("btn_it"), it: v("btn_it") || v("btn_en"), open: place }; }
+  else if (v("url")) a.button = { en: v("btn_en") || "Open", it: v("btn_it") || v("btn_en") || "Apri", url: v("url") };
+  if ($("big").checked || pages.length > 1) a.big = true;
   if ($("notify").checked) a.notify = true;
   if (v("until")) a.until = v("until");
   if (v("below")) a.below = v("below");
-  if (kevin !== "idle") a.kevin = kevin;
+  if (v("from")) a.from = v("from");
   return a;
 }
 
 function render() {
   if (!idTouched) $("id").value = (slug(v("title_en") || v("text_en") || v("text_it")) || "news") + "-" + new Date().toISOString().slice(0, 10);
-  const a = announcement(), k = KEVINS.find(x => x.key === kevin);
-  const title = a.title && pick(a.title.en, a.title.it), text = pick(a.text.en, a.text.it) || (lang === "it" ? "Il testo…" : "The text…");
+  const a = announcement(), pages = allPages();
+  pv = Math.min(pv, pages.length - 1);
+  const shown = pages[a.big ? pv : 0], last = pv === pages.length - 1, it = lang === "it";
+  const k = KEVINS.find(x => x.key === (shown.kevin || "idle"));
+  const title = shown.title && pick(shown.title.en, shown.title.it), text = pick(shown.text.en, shown.text.it) || (lang === "it" ? "Il testo…" : "The text…");
   $("pv-bar").textContent = lang === "it" ? "Lezioni" : "Lessons";
   $("pv-page").innerHTML = a.big ? `<div class="dim"><div class="page">${k.img ? `<img src="${k.img}" alt="">` : ""}` +
-    (title ? `<div class="t">${esc(title)}</div>` : "") + `<div class="txt">${esc(text)}</div><div class="btns">` +
-    (a.button ? `<span class="g">${esc(pick(a.button.en, a.button.it))}</span>` : "") + `<span>OK</span></div></div></div>` : "";
+    (title ? `<div class="t">${esc(title)}</div>` : "") + `<div class="txt">${esc(text)}</div>` +
+    (pages.length > 1 ? `<div class="dots">${pages.map((_, i) => `<button data-page="${i}" class="${i === pv ? "on" : ""}" aria-label="${i + 1}"></button>`).join("")}</div>` : "") +
+    `<div class="btns"><span>${last ? (a.button ? (it ? "Chiudi" : "Close") : "") : (it ? "Salta" : "Skip")}</span>` +
+    (!last ? `<button data-page="${pv + 1}">${it ? "Avanti" : "Next"}</button>` : a.button ? `<span class="fill">${esc(pick(a.button.en, a.button.it))}</span>` : `<span>OK</span>`) + `</div></div></div>` : "";
+  $("urlbox").hidden = !!$("open").value;
   $("pv-card").innerHTML = a.big ? "" : `<div class="card">${k.img ? `<img src="${k.img}" alt="">` : ""}<div class="body">` +
     (title ? `<div class="t">${esc(title)}</div>` : "") + `<div class="txt">${esc(text)}</div>` +
     (a.button ? `<div class="btn">${esc(pick(a.button.en, a.button.it))}</div>` : "") + `</div><div class="x">✕</div></div>`;
   $("pv-notif").innerHTML = a.notify ? `<div class="notif"><img src="../docs/mascot/kevin-idle.svg" alt=""><div>` +
-    `<div class="app">Karvo · 07:30</div><div class="t">${esc(title || "Karvo")}</div><div class="txt">${esc(text)}</div></div></div>` : "";
+    `<div class="app">Karvo · 07:30</div><div class="t">${esc((pages[0].title && pick(pages[0].title.en, pages[0].title.it)) || "Karvo")}</div><div class="txt">${esc(pick(pages[0].text.en, pages[0].text.it))}</div></div></div>` : "";
 
   const missing = [];
-  if (!a.text.en) missing.push("Write the text.");
-  if (a.button && !/^https:\/\//.test(a.button.url)) missing.push("The link must start with https:// (otherwise Karvo hides the button).");
+  pages.forEach((p, i) => { if (!p.text.en) missing.push(i ? `Write the text of page ${i + 1}.` : "Write the text."); });
+  if ($("open").value && !a.button) missing.push("Write the button's label.");
+  if (a.from && !/^\d+(\.\d+)*$/.test(a.from)) missing.push('"This version and later" must be a version like 4.1.');
+  if (a.button?.url !== undefined && !/^https:\/\//.test(a.button.url)) missing.push("The link must start with https:// (otherwise Karvo hides the button).");
   if (a.below && !/^\d+(\.\d+)*$/.test(a.below)) missing.push('"Older than" must be a version like 4.1.');
   $("missing").textContent = missing.join(" ");
 
@@ -203,8 +251,8 @@ function render() {
     : [`Copy.`, `Open <b>${file}</b> on GitHub (✏️).`, `Paste right after the first <b>[</b>, and add a comma after the block if other announcements follow.`])
     .concat([`<b>Commit changes</b>. The site updates in a minute or two.`,
       file === "announcements-test.json"
-        ? `Open Karvo Test (it checks every time it opens; close it from recent apps first). Happy with it? Switch to <b>Everyone</b> and do it again.`
-        : `Phones get it at 07:30 tomorrow (or when Karvo opens, if the phone was off at 07:30).`])
+        ? `Open Karvo Test. Happy with it? Switch to <b>Everyone</b> and do it again.`
+        : `Phones get it the next time Karvo opens, or at 07:30.`])
     .map(s => `<li>${s}</li>`).join("");
 }
 $("copy").onclick = async () => { await navigator.clipboard.writeText($("out").textContent); $("copy").textContent = "Copied ✓"; setTimeout(() => $("copy").textContent = "Copy", 1500); };
