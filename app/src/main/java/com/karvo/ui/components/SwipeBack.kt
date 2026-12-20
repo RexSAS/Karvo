@@ -25,7 +25,12 @@ private const val FLICK = 1200f
  * Not for pages that already swipe sideways (the day page, the photo viewer, the calendar).
  */
 @Composable
-fun Modifier.swipeBack(onBack: () -> Unit): Modifier {
+fun Modifier.swipeBack(
+    /** False: letting go springs the page back, and [onBack] is still called (to ask first). */
+    canLeave: () -> Boolean = { true },
+    onBack: () -> Unit,
+): Modifier {
+    val free by rememberUpdatedState(canLeave)
     val offset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val back by rememberUpdatedState(onBack)
@@ -44,7 +49,7 @@ fun Modifier.swipeBack(onBack: () -> Unit): Modifier {
                     val gone = offset.value > width * BACK_AT || tracker.calculateVelocity().x > FLICK
                     scope.launch {
                         if (gone) {
-                            offset.animateTo(width, tween(160))
+                            offset.animateTo(if (free()) width else 0f, tween(160))
                             back()
                         } else offset.animateTo(0f, tween(200))
                     }

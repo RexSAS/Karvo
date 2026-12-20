@@ -6,33 +6,36 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.karvo.KarvoApp
-import com.karvo.data.DEFAULT_TIME_ZONE
-import com.karvo.data.MAX_QUICK_PICKS
 import com.karvo.data.Lesson
 import com.karvo.data.LessonRepository
 import com.karvo.data.Rate
 import com.karvo.data.SettingsRepository
+import com.karvo.data.addQuickPick
+import com.karvo.data.removeQuickPick
+import com.karvo.data.reorderQuickPicks
 import com.karvo.domain.LessonError
-import com.karvo.domain.MAX_DURATION_MINUTES
 import com.karvo.domain.PaidStatus
 import com.karvo.domain.paidStatus
 import com.karvo.domain.validateLesson
-import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private const val MAX_SUGGESTIONS = 5
 
+/** Known names starting with what's typed, without the one already typed in full. */
+internal fun studentSuggestions(names: List<String>, input: String): List<String> {
+    val prefix = input.trim()
+    if (prefix.isEmpty()) return emptyList()
+    return names.filter { it.startsWith(prefix, ignoreCase = true) && !it.equals(prefix, ignoreCase = true) }.take(MAX_SUGGESTIONS)
+}
+
 data class EditLessonUiState(
-    val isNew: Boolean = true,
     val date: LocalDate,
     val hoursText: String = "",
     val minutesText: String = "",
@@ -51,7 +54,7 @@ data class EditLessonUiState(
     val rateId: Long? = null,
     /** Hour shortcuts, in minutes, in the user's order; null until loaded, so the defaults never flash first. */
     val quickPicks: List<Int>? = null,
-    /** An existing lesson's paid day; null = unpaid (or new). */
+    /** The lesson's paid day; null = unpaid. */
     val paidOn: LocalDate? = null,
     /** All lessons with this student (this one included): how many, and how long in all. */
     val studentLessons: Int = 0,
@@ -66,22 +69,19 @@ data class EditLessonUiState(
 class EditLessonViewModel(
     private val repo: LessonRepository,
     private val settings: SettingsRepository,
-    private val lessonId: Long?,
-    private val clock: Clock = Clock.systemUTC(),
+    private val lessonId: Long,
     rates: Flow<List<Rate>> = flowOf(emptyList()),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         EditLessonUiState(
-            isNew = lessonId == null,
-            date = LocalDate.now(clock.withZone(ZoneId.of(DEFAULT_TIME_ZONE))),
+            date = LocalDate.now(), // until the lesson is read
             errors = validateLesson("", 0, 0),
         ),
     )
     val uiState: StateFlow<EditLessonUiState> = _uiState.asStateFlow()
 
     private var original: Lesson? = null
-    private var dateChosen = false
     private var studentNames: List<String> = emptyList()
     private var allLessons: List<Lesson> = emptyList()
 
@@ -108,24 +108,18 @@ class EditLessonViewModel(
             }
         }
         viewModelScope.launch {
-            if (lessonId == null) {
-                val zone = ZoneId.of(settings.timeZoneId.first())
-                if (!dateChosen) update { it.copy(date = LocalDate.now(clock.withZone(zone))) }
-            } else {
-                repo.get(lessonId)?.let { lesson ->
-                    original = lesson
-                    dateChosen = true
-                    update {
-                        it.copy(
-                            date = lesson.date,
-                            hoursText = (lesson.durationMinutes / 60).toString(),
-                            minutesText = (lesson.durationMinutes % 60).toString(),
-                            student = lesson.student,
-                            notes = lesson.notes.orEmpty(),
-                            rateId = lesson.rateId,
-                            paidOn = lesson.paidOn,
-                        )
-                    }
+            repo.get(lessonId)?.let { lesson ->
+                original = lesson
+                update {
+                    it.copy(
+                        date = lesson.date,
+                        hoursText = (lesson.durationMinutes / 60).toString(),
+                        minutesText = (lesson.durationMinutes % 60).toString(),
+                        student = lesson.student,
+                        notes = lesson.notes.orEmpty(),
+                        rateId = lesson.rateId,
+                        paidOn = lesson.paidOn,
+                    )
                 }
             }
         }
@@ -136,20 +130,12 @@ class EditLessonViewModel(
         _uiState.value = change(_uiState.value).let { s ->
             s.copy(
                 errors = validateLesson(s.student, s.hoursText.toIntOrNull() ?: 0, s.minutesText.toIntOrNull() ?: 0),
-                suggestions = suggestionsFor(s.student),
+                suggestions = studentSuggestions(studentNames, s.student),
                 paidMonthNote = paidMonthNoteFor(s.date),
                 studentLessons = withStudent(s.student).size,
                 studentMinutes = withStudent(s.student).sumOf { it.durationMinutes.toLong() },
             )
         }
-    }
-
-    private fun suggestionsFor(input: String): List<String> {
-        val prefix = input.trim()
-        if (prefix.isEmpty()) return emptyList()
-        return studentNames
-            .filter { it.startsWith(prefix, ignoreCase = true) && !it.equals(prefix, ignoreCase = true) }
-            .take(MAX_SUGGESTIONS)
     }
 
     private fun withStudent(name: String) = allLessons.filter { it.student.trim().equals(name.trim(), ignoreCase = true) }
@@ -164,7 +150,6 @@ class EditLessonViewModel(
     private fun isTwoDigits(text: String) = text.length <= 2 && text.all { it.isDigit() }
 
     fun onDateChange(date: LocalDate) {
-        dateChosen = true
         update { it.copy(date = date) }
     }
 
@@ -180,21 +165,9 @@ class EditLessonViewModel(
         update { it.copy(hoursText = (minutes / 60).toString(), minutesText = (minutes % 60).toString(), durationTouched = true) }
     }
 
-    /** Adds a shortcut unless it's empty, over 24h, already there, or there are [MAX_QUICK_PICKS]. */
-    fun addQuickPick(minutes: Int) {
-        val current = _uiState.value.quickPicks ?: return
-        if (minutes !in 1..MAX_DURATION_MINUTES || minutes in current || current.size >= MAX_QUICK_PICKS) return
-        viewModelScope.launch { settings.setQuickPicks(current + minutes) }
-    }
-
-    fun removeQuickPick(minutes: Int) {
-        viewModelScope.launch { settings.setQuickPicks((_uiState.value.quickPicks ?: return@launch) - minutes) }
-    }
-
-    /** Saves a new order of the same shortcuts (anything else is ignored). */
-    fun reorderQuickPicks(order: List<Int>) {
-        if (order.sorted() == _uiState.value.quickPicks?.sorted()) viewModelScope.launch { settings.setQuickPicks(order) }
-    }
+    fun addQuickPick(minutes: Int) { viewModelScope.launch { settings.addQuickPick(minutes) } }
+    fun removeQuickPick(minutes: Int) { viewModelScope.launch { settings.removeQuickPick(minutes) } }
+    fun reorderQuickPicks(order: List<Int>) { viewModelScope.launch { settings.reorderQuickPicks(order) } }
 
     fun onStudentChange(text: String) = update { it.copy(student = text, studentTouched = true) }
 
@@ -204,14 +177,13 @@ class EditLessonViewModel(
 
     fun save(onDone: () -> Unit) {
         val s = _uiState.value
+        val lesson = original ?: return
         if (!s.isValid || busy) return
         busy = true
         val minutes = (s.hoursText.toIntOrNull() ?: 0) * 60 + (s.minutesText.toIntOrNull() ?: 0)
         viewModelScope.launch {
             // Copying the original keeps fields the form doesn't edit, such as paidOn.
-            val lesson = original?.copy(date = s.date, durationMinutes = minutes, student = s.student, notes = s.notes, rateId = s.selectedRateId)
-                ?: Lesson(date = s.date, durationMinutes = minutes, student = s.student, notes = s.notes, rateId = s.selectedRateId)
-            repo.save(lesson)
+            repo.save(lesson.copy(date = s.date, durationMinutes = minutes, student = s.student, notes = s.notes, rateId = s.selectedRateId))
             onDone()
         }
     }
@@ -227,7 +199,7 @@ class EditLessonViewModel(
     }
 
     companion object {
-        fun factory(lessonId: Long?): ViewModelProvider.Factory = viewModelFactory {
+        fun factory(lessonId: Long): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as KarvoApp).container
                 EditLessonViewModel(container.lessonRepository, container.settingsRepository, lessonId, rates = container.rateRepository.observe())

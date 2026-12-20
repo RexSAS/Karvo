@@ -20,6 +20,9 @@ interface LessonRepository {
     /** Adds [lessons] as new rows (validated first; ids are reassigned, paidOn kept). Nothing is added on failure. */
     suspend fun addAll(lessons: List<Lesson>)
 
+    /** Adds the new lessons (id 0) of a day and stores the day in this [order], the top of the list first. Returns the new ids. */
+    suspend fun saveDay(order: List<Lesson>): List<Long>
+
     /** Marks the unpaid lessons of [month] as paid on [paidOn]; lessons already paid keep their date. */
     suspend fun markMonthPaid(month: YearMonth, paidOn: LocalDate)
 
@@ -64,6 +67,9 @@ class RoomLessonRepository(private val dao: LessonDao) : LessonRepository {
     override suspend fun addAll(lessons: List<Lesson>) {
         dao.insertAll(lessons.map { normalizeForSave(it.copy(id = 0)) })
     }
+
+    override suspend fun saveDay(order: List<Lesson>): List<Long> =
+        dao.saveDay(order.map { if (it.id == 0L) normalizeForSave(it) else it })
 
     override suspend fun markMonthPaid(month: YearMonth, paidOn: LocalDate) =
         dao.markPaid(month.atDay(1), month.atEndOfMonth(), paidOn)

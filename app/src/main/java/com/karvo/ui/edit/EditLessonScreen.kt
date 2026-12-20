@@ -80,7 +80,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun EditLessonScreen(lessonId: Long?, onDone: () -> Unit) {
+fun EditLessonScreen(lessonId: Long, onDone: () -> Unit) {
     val vm: EditLessonViewModel = viewModel(factory = EditLessonViewModel.factory(lessonId))
     val state by vm.uiState.collectAsStateWithLifecycle()
     var showDatePicker by remember { mutableStateOf(false) }
@@ -88,7 +88,7 @@ fun EditLessonScreen(lessonId: Long?, onDone: () -> Unit) {
     var studentMenuOpen by remember { mutableStateOf(false) }
     var showAddPick by remember { mutableStateOf(false) }
     // An existing lesson opens to be looked at; the pencil makes it editable.
-    var editing by rememberSaveable { mutableStateOf(lessonId == null) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     // The suggestions go away with the keyboard (closed with back, or by tapping elsewhere); typing opens them again.
     val keyboardUp = WindowInsets.isImeVisible
     LaunchedEffect(keyboardUp) { if (!keyboardUp) studentMenuOpen = false }
@@ -106,7 +106,7 @@ fun EditLessonScreen(lessonId: Long?, onDone: () -> Unit) {
             TopAppBar(
                 modifier = Modifier.headerFade(), // lists scroll away under it
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                title = { Text(stringResource(if (state.isNew) R.string.new_lesson else if (editing) R.string.edit_lesson else R.string.lesson)) },
+                title = { Text(stringResource(if (editing) R.string.edit_lesson else R.string.lesson)) },
                 navigationIcon = {
                     IconButton(onClick = onDone) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -114,7 +114,7 @@ fun EditLessonScreen(lessonId: Long?, onDone: () -> Unit) {
                 },
                 actions = {
                     if (!editing) EditAction { editing = true }
-                    else if (!state.isNew) {
+                    else {
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete_lesson))
                         }
@@ -283,45 +283,7 @@ fun EditLessonScreen(lessonId: Long?, onDone: () -> Unit) {
         ) { DatePicker(state = pickerState) }
     }
 
-    if (showAddPick) {
-        var h by remember { mutableStateOf("") }
-        var m by remember { mutableStateOf("") }
-        val total = (h.toIntOrNull() ?: 0) * 60 + (m.toIntOrNull() ?: 0)
-        AlertDialog(
-            onDismissRequest = { showAddPick = false },
-            title = { Text(stringResource(R.string.add_shortcut)) },
-            text = {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(
-                        value = h,
-                        onValueChange = { if (it.length <= 2 && it.all(Char::isDigit)) h = it },
-                        label = { Text(stringResource(R.string.hours)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = m,
-                        onValueChange = { if (it.length <= 2 && it.all(Char::isDigit)) m = it },
-                        label = { Text(stringResource(R.string.minutes)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = total in 1..MAX_DURATION_MINUTES && total !in state.quickPicks.orEmpty(),
-                    onClick = {
-                        vm.addQuickPick(total)
-                        showAddPick = false
-                    },
-                ) { Text(stringResource(R.string.ok)) }
-            },
-            dismissButton = { TextButton(onClick = { showAddPick = false }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
+    if (showAddPick) AddPickDialog(state.quickPicks.orEmpty(), onAdd = vm::addQuickPick, onDismiss = { showAddPick = false })
 
     if (showDeleteDialog) {
         AlertDialog(
@@ -365,4 +327,46 @@ private fun LessonDetails(state: EditLessonUiState) {
         )
     }
     DetailNotes(stringResource(R.string.notes), state.notes)
+}
+
+/** Asks for the length of a new hour shortcut. */
+@Composable
+internal fun AddPickDialog(picks: List<Int>, onAdd: (Int) -> Unit, onDismiss: () -> Unit) {
+    var h by remember { mutableStateOf("") }
+    var m by remember { mutableStateOf("") }
+    val total = (h.toIntOrNull() ?: 0) * 60 + (m.toIntOrNull() ?: 0)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.add_shortcut)) },
+        text = {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = h,
+                    onValueChange = { if (it.length <= 2 && it.all(Char::isDigit)) h = it },
+                    label = { Text(stringResource(R.string.hours)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                    value = m,
+                    onValueChange = { if (it.length <= 2 && it.all(Char::isDigit)) m = it },
+                    label = { Text(stringResource(R.string.minutes)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = total in 1..MAX_DURATION_MINUTES && total !in picks,
+                onClick = {
+                    onAdd(total)
+                    onDismiss()
+                },
+            ) { Text(stringResource(R.string.ok)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }

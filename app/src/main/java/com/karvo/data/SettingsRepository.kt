@@ -1,5 +1,7 @@
 package com.karvo.data
 
+import kotlinx.coroutines.flow.first
+import com.karvo.domain.MAX_DURATION_MINUTES
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -121,4 +123,17 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
     private val racersKey = booleanPreferencesKey("racers")
     override val racers: Flow<Boolean> = store.data.map { it[racersKey] ?: false }
     override suspend fun setRacers(on: Boolean) { store.edit { it[racersKey] = on } }
+}
+
+/** Adds an hour shortcut unless it's empty, over 24h, already there, or there are [MAX_QUICK_PICKS]. */
+suspend fun SettingsRepository.addQuickPick(minutes: Int) {
+    val current = quickPicks.first()
+    if (minutes in 1..MAX_DURATION_MINUTES && minutes !in current && current.size < MAX_QUICK_PICKS) setQuickPicks(current + minutes)
+}
+
+suspend fun SettingsRepository.removeQuickPick(minutes: Int) = setQuickPicks(quickPicks.first() - minutes)
+
+/** Saves a new order of the same shortcuts (anything else is ignored). */
+suspend fun SettingsRepository.reorderQuickPicks(order: List<Int>) {
+    if (order.sorted() == quickPicks.first().sorted()) setQuickPicks(order)
 }

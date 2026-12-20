@@ -55,6 +55,8 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -101,6 +103,8 @@ fun QuickPickRow(
     onAdd: () -> Unit,
     onDelete: (Int) -> Unit,
     onReorder: (List<Int>) -> Unit,
+    /** Outlined in gold: the length of this student's last lesson. */
+    last: Int? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -243,10 +247,13 @@ fun QuickPickRow(
                 val press = remember { MutableInteractionSource().also { presses[minutes] = it } }
                 // Only the chip is scaled, not the Box: the Delete pop-up anchors on the Box and stays centred.
                 Box(Modifier.glidingSlot(minutes, isLifted)) {
+                    val spoken = formatDuration(minutes.toLong()) + ", " + stringResource(R.string.last_time)
                     FilterChip(
-                        modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale },
+                        modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale }
+                            .then(if (minutes == last) Modifier.semantics { contentDescription = spoken } else Modifier),
                         selected = selected == minutes,
-                        onClick = {},
+                        onClick = { pick(minutes) }, // only TalkBack gets here: touches go to the row's gestures
+                        border = if (minutes == last) lastBorder() else FilterChipDefaults.filterChipBorder(enabled = true, selected = selected == minutes),
                         label = { Text(formatDuration(minutes.toLong())) },
                         interactionSource = press,
                         elevation = FilterChipDefaults.filterChipElevation(elevation = elevation),

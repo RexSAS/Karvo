@@ -43,6 +43,19 @@ interface LessonDao {
         insertAll(lessons)
     }
 
+    /**
+     * Stores one day's lessons as [order] (the top of the list first): lessons with id 0 are added, and the day's ids are
+     * handed out again, highest first, since every list shows a day by id, newest first. Lessons already saved are read
+     * again here, so an edit made meanwhile is kept and one deleted meanwhile is left out. Returns the added ones' ids.
+     */
+    @Transaction
+    suspend fun saveDay(order: List<Lesson>): List<Long> {
+        val now = order.mapNotNull { if (it.id == 0L) it.copy(id = insert(it)) to true else getById(it.id)?.let { saved -> saved to false } }
+        val ids = now.map { it.first.id }.sortedDescending()
+        now.forEachIndexed { i, (lesson, _) -> if (lesson.id != ids[i]) update(lesson.copy(id = ids[i])) }
+        return ids.filterIndexed { i, _ -> now[i].second }
+    }
+
     /** Gives unpaid lessons dated [from]..[to] the paid date [paidOn]; lessons already paid keep theirs. */
     @Query("UPDATE lessons SET paidOn = :paidOn WHERE date BETWEEN :from AND :to AND paidOn IS NULL")
     suspend fun markPaid(from: LocalDate, to: LocalDate, paidOn: LocalDate)

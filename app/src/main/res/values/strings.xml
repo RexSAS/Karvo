@@ -508,7 +508,7 @@
     <string name="tour_done">Done</string>
     <string name="tour_again">Show the quick tour</string>
     <string name="tour_add_title">Add a lesson</string>
-    <string name="tour_add_body">Tap + to log a lesson in a few seconds: date, student, how long. Karvo\'s home-screen widgets have a + too.</string>
+    <string name="tour_add_body">Tap + to log your day: one lesson or many, each in a few taps. Karvo\'s home-screen widgets have a + too.</string>
     <string name="tour_search_title">Find a lesson</string>
     <string name="tour_search_body">Search by student or notes, and filter to the lessons still not paid.</string>
     <string name="tour_calendar_title">Your calendar</string>
@@ -642,4 +642,43 @@
     <string name="tour_setup_disciplines_body">The disciplines you train, offered when you log a session. Write \" - \" in a name for a dot: Slalom - training becomes Slalom · training.</string>
     <string name="announcements_channel">Karvo news</string>
     <string name="announcement_close">Close</string>
+    <string name="new_lessons">New lessons</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="day_has_lessons">has lessons</string>
+    <string name="add_a_lesson">Add a lesson</string>
+    <string name="add_another_lesson">Add another lesson</string>
+    <string name="ask_name">Who did you teach?</string>
+    <string name="ask_hours">How long with %1$s?</string>
+    <string name="ask_rate">Which rate?</string>
+    <string name="ask_notes">Any notes?</string>
+    <string name="no_notes">No notes</string>
+    <string name="last_time">last time</string>
+    <string name="previous_question">Previous question</string>
+    <string name="question_n_of">Question %1$d of %2$d</string>
+    <string name="cancel_lesson">Cancel this lesson</string>
+    <string name="lesson_is_saved">Saved</string>
+    <string name="remove_lesson_of">Remove %1$s</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="lessons_hint">Hold to move · slide right to delete</string>
+    <string name="lessons_hint_one">Slide right to delete</string>
+    <string name="lesson_removed">Lesson removed</string>
+    <string name="leave_unsaved_title">Leave without saving?</string>
+    <string name="leave">Leave</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="paid_month_note_lessons">%s is marked as paid — new lessons will be unpaid.</string>
+    <string name="next">Next</string>
+    <string name="done">Done</string>
+    <plurals name="save_lessons">
+        <item quantity="one">Save %1$d lesson · %2$s</item>
+        <item quantity="other">Save %1$d lessons · %2$s</item>
+    </plurals>
+    <plurals name="lessons_saved">
+        <item quantity="one">%d lesson saved</item>
+        <item quantity="other">%d lessons saved</item>
+    </plurals>
+    <plurals name="leave_unsaved_text">
+        <item quantity="one">%d lesson isn\'t saved yet.</item>
+        <item quantity="other">%d lessons aren\'t saved yet.</item>
+    </plurals>
 </resources>

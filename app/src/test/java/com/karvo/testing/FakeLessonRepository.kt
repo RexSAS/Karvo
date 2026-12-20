@@ -62,6 +62,15 @@ class FakeLessonRepository(initial: List<Lesson> = emptyList()) : LessonReposito
         this.lessons.value = this.lessons.value + clean.map { it.copy(id = nextId++) }
     }
 
+    override suspend fun saveDay(order: List<Lesson>): List<Long> {
+        val clean = order.map { if (it.id == 0L) normalizeForSave(it) else it }
+        // As in Room: the last one inserted has the highest id.
+        val now = clean.mapNotNull { l -> if (l.id == 0L) l.copy(id = nextId++) to true else lessons.value.firstOrNull { it.id == l.id }?.let { it to false } }
+        val ids = now.map { it.first.id }.sortedDescending()
+        lessons.value = lessons.value.filterNot { it.id in ids } + now.mapIndexed { i, (l, _) -> l.copy(id = ids[i]) }
+        return ids.filterIndexed { i, _ -> now[i].second }
+    }
+
     override suspend fun markMonthPaid(month: YearMonth, paidOn: LocalDate) {
         lessons.value = lessons.value.map {
             if (YearMonth.from(it.date) == month && it.paidOn == null) it.copy(paidOn = paidOn) else it

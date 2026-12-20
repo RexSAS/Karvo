@@ -506,7 +506,7 @@
     <string name="tour_done">Fatto</string>
     <string name="tour_again">Rivedi il tour veloce</string>
     <string name="tour_add_title">Aggiungi una lezione</string>
-    <string name="tour_add_body">Tocca + per registrare una lezione in pochi secondi: data, allievo, durata. Anche i widget di Karvo sulla schermata Home hanno un +.</string>
+    <string name="tour_add_body">Tocca + per registrare la giornata: una lezione o tante, ognuna in pochi tocchi. Anche i widget di Karvo sulla schermata Home hanno un +.</string>
     <string name="tour_search_title">Trova una lezione</string>
     <string name="tour_search_body">Cerca per allievo o note, e filtra le lezioni ancora non pagate.</string>
     <string name="tour_calendar_title">Il tuo calendario</string>
@@ -640,4 +640,43 @@
     <string name="tour_setup_disciplines_body">Le discipline che alleni, proposte quando registri un allenamento. Scrivi \" - \" in un nome per avere un punto: Slalom - allenamento diventa Slalom · allenamento.</string>
     <string name="announcements_channel">Novità di Karvo</string>
     <string name="announcement_close">Chiudi</string>
+    <string name="new_lessons">Nuove lezioni</string>
+    <string name="yesterday">Ieri</string>
+    <string name="day_has_lessons">ha lezioni</string>
+    <string name="add_a_lesson">Aggiungi una lezione</string>
+    <string name="add_another_lesson">Aggiungi un\'altra lezione</string>
+    <string name="ask_name">A chi hai fatto lezione?</string>
+    <string name="ask_hours">Quanto con %1$s?</string>
+    <string name="ask_rate">Quale tariffa?</string>
+    <string name="ask_notes">Vuoi aggiungere note?</string>
+    <string name="no_notes">Nessuna nota</string>
+    <string name="last_time">l\'ultima volta</string>
+    <string name="previous_question">Domanda precedente</string>
+    <string name="question_n_of">Domanda %1$d di %2$d</string>
+    <string name="cancel_lesson">Annulla questa lezione</string>
+    <string name="lesson_is_saved">Salvata</string>
+    <string name="remove_lesson_of">Togli %1$s</string>
+    <string name="move_up">Sposta su</string>
+    <string name="move_down">Sposta giù</string>
+    <string name="lessons_hint">Tieni premuto per spostare · scorri a destra per eliminare</string>
+    <string name="lessons_hint_one">Scorri a destra per eliminare</string>
+    <string name="lesson_removed">Lezione tolta</string>
+    <string name="leave_unsaved_title">Uscire senza salvare?</string>
+    <string name="leave">Esci</string>
+    <string name="keep_editing">Continua</string>
+    <string name="paid_month_note_lessons">%s risulta pagato: le nuove lezioni saranno non pagate.</string>
+    <string name="next">Avanti</string>
+    <string name="done">Fatto</string>
+    <plurals name="save_lessons">
+        <item quantity="one">Salva %1$d lezione · %2$s</item>
+        <item quantity="other">Salva %1$d lezioni · %2$s</item>
+    </plurals>
+    <plurals name="lessons_saved">
+        <item quantity="one">%d lezione salvata</item>
+        <item quantity="other">%d lezioni salvate</item>
+    </plurals>
+    <plurals name="leave_unsaved_text">
+        <item quantity="one">%d lezione non è ancora salvata.</item>
+        <item quantity="other">%d lezioni non sono ancora salvate.</item>
+    </plurals>
 </resources>

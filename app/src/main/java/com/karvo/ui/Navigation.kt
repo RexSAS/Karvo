@@ -121,6 +121,7 @@ import com.karvo.data.Lesson
 import com.karvo.ui.backup.BackupsScreen
 import com.karvo.ui.backup.RestoreScreen
 import com.karvo.ui.edit.EditLessonScreen
+import com.karvo.ui.edit.NewLessonsScreen
 import com.karvo.ui.lessons.LessonsScreen
 import com.karvo.ui.moments.CameraScreen
 import com.karvo.ui.moments.DayRecapScreen
@@ -281,16 +282,17 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
             snackbarHostState.showSnackbar(message)
         }
     }
-    val showUndo: (Lesson) -> Unit = { lesson ->
+    val showUndoFor: (String, suspend () -> Unit) -> Unit = { message, undo ->
         snackbarScope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
-                context.getString(R.string.lesson_deleted),
+                message,
                 actionLabel = context.getString(R.string.undo),
                 duration = SnackbarDuration.Short)
-            if (result == SnackbarResult.ActionPerformed) lessonRepository.restore(lesson)
+            if (result == SnackbarResult.ActionPerformed) undo()
         }
     }
+    val showUndo: (Lesson) -> Unit = { lesson -> showUndoFor(context.getString(R.string.lesson_deleted)) { lessonRepository.restore(lesson) } }
 
     // First launch: welcome (+ quick tour); after an update: what's new. Decided once, then the version is remembered.
     val tour = remember { TourState() }
@@ -333,7 +335,8 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = {
-            SnackbarHost(snackbarHostState, if (showBar) Modifier else Modifier.navigationBarsPadding())
+            // On the new lessons page it stays clear of Save.
+            SnackbarHost(snackbarHostState, if (showBar) Modifier else Modifier.navigationBarsPadding().padding(bottom = if (currentRoute == ROUTE_EDIT) 74.dp else 0.dp))
         },
         bottomBar = {
             // Fades with the pages (NavHost's default 700 ms fade), so coming back from a subpage it doesn't pop in ahead of them.
@@ -522,19 +525,19 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
             }
             composable(ROUTE_LINKED_PCS) {
                 val goBack = dropUnlessResumed { navController.navigateUp() }
-                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) {
+                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) {
                     LinkedPcsScreen(onBack = goBack, showMessage = showMessage)
                 }
             }
             composable(ROUTE_REPORT) {
                 val goBack = dropUnlessResumed { navController.navigateUp() }
-                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) {
+                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) {
                     ReportScreen(onBack = goBack, showMessage = showMessage)
                 }
             }
             composable(ROUTE_BACKUPS) { entry ->
                 val goBack = dropUnlessResumed { navController.navigateUp() }
-                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) {
+                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) {
                     BackupsScreen(
                         onBack = goBack,
                         onRestore = { fileName -> dropUnlessResumedNow(entry) { navController.navigate(restoreRoute(fileName)) } },
@@ -545,7 +548,7 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
             composable(ROUTE_RESTORE, arguments = listOf(navArgument("fileName") { type = NavType.StringType })) { entry ->
                 val fileName = entry.arguments?.getString("fileName") ?: return@composable
                 val goBack = dropUnlessResumed { navController.navigateUp() }
-                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) {
+                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) {
                     RestoreScreen(
                         fileName = fileName,
                         onBack = goBack,
@@ -562,14 +565,25 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
             ) { entry ->
                 val id = entry.arguments?.getLong("id") ?: -1L
                 val goBack = dropUnlessResumed { navController.navigateUp() }
-                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) {
-                    EditLessonScreen(lessonId = id.takeIf { it != -1L }, onDone = goBack)
+                if (id == -1L) NewLessonsScreen(
+                    onBack = goBack,
+                    onOpenLesson = { saved -> dropUnlessResumedNow(entry) { navController.navigate(editRoute(saved)) } },
+                    onDeleted = showUndo,
+                    onRemoved = { putBack -> showUndoFor(context.getString(R.string.lesson_removed)) { putBack() } },
+                    onSaved = { ids ->
+                        goBack()
+                        showUndoFor(context.resources.getQuantityString(R.plurals.lessons_saved, ids.size, ids.size)) {
+                            ids.forEach { new -> lessonRepository.get(new)?.let { lessonRepository.delete(it) } }
+                        }
+                    },
+                ) else AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) {
+                    EditLessonScreen(lessonId = id, onDone = goBack)
                 }
             }
             composable(ROUTE_STUDENT, arguments = listOf(navArgument("key") { type = NavType.StringType })) { entry ->
                 val key = entry.arguments?.getString("key") ?: return@composable
                 val goBack = dropUnlessResumed { navController.navigateUp() }
-                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) {
+                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) {
                     StudentScreen(
                         studentKey = key,
                         onEdit = { id -> dropUnlessResumedNow(entry) { navController.navigate(editRoute(id)) } },
@@ -583,7 +597,7 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
             ) { entry ->
                 val id = entry.arguments?.getLong("id") ?: -1L
                 val goBack = dropUnlessResumed { navController.navigateUp() }
-                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) {
+                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) {
                     TrainingScreen(
                         trainingId = id.takeIf { it != -1L },
                         onDone = goBack,
@@ -595,12 +609,12 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
             composable("race?id={id}", arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = -1L })) { entry ->
                 val id = entry.arguments?.getLong("id") ?: -1L
                 val goBack = dropUnlessResumed { navController.navigateUp() }
-                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) { com.karvo.ui.racers.RaceScreen(raceId = id.takeIf { it != -1L }, onDone = goBack, onHome = racesHome) }
+                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) { com.karvo.ui.racers.RaceScreen(raceId = id.takeIf { it != -1L }, onDone = goBack, onHome = racesHome) }
             }
             composable("standings?circuit={circuit}", arguments = listOf(navArgument("circuit") { type = NavType.StringType; defaultValue = "" })) { entry ->
                 val circuit = entry.arguments?.getString("circuit").orEmpty()
                 val goBack = dropUnlessResumed { navController.navigateUp() }
-                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) { com.karvo.ui.racers.StandingsScreen(circuit, onBack = goBack, onOpenRacer = { n, y -> navController.navigate(resultsRacerRoute(n, y, circuit)) }, onHome = racesHome) }
+                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) { com.karvo.ui.racers.StandingsScreen(circuit, onBack = goBack, onOpenRacer = { n, y -> navController.navigate(resultsRacerRoute(n, y, circuit)) }, onHome = racesHome) }
             }
             composable(
                 "results-racer?name={name}&year={year}&circuit={circuit}",
@@ -614,7 +628,7 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
                 val year = entry.arguments?.getInt("year")?.takeIf { it != -1 }
                 val circuit = entry.arguments?.getString("circuit")?.takeIf { it.isNotEmpty() }
                 val goBack = dropUnlessResumed { navController.navigateUp() }
-                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) {
+                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) {
                     com.karvo.ui.racers.ResultsRacerScreen(
                         name, year, circuit,
                         onBack = goBack,
@@ -629,7 +643,7 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
             composable(ROUTE_RACER, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
                 val id = entry.arguments?.getLong("id") ?: -1L
                 val goBack = dropUnlessResumed { navController.navigateUp() }
-                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) {
+                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) {
                     RacerScreen(
                         racerId = id,
                         onBack = goBack,
@@ -643,13 +657,13 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
             }
             composable(ROUTE_SQUAD) {
                 val goBack = dropUnlessResumed { navController.navigateUp() }
-                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) { SquadScreen(onBack = goBack) }
+                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) { SquadScreen(onBack = goBack) }
             }
             composable(ROUTE_BADGES) { entry ->
                 // Overview's own ViewModel (it lives on the home entry), so the badge follows the season picked there.
                 val home = remember(entry) { navController.getBackStackEntry(ROUTE_HOME) }
                 val goBack = dropUnlessResumed { navController.navigateUp() }
-                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) {
+                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) {
                     BadgesScreen(viewModel(home, factory = OverviewViewModel.Factory), onBack = goBack)
                 }
             }
@@ -663,7 +677,7 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
                 val year = entry.arguments?.getInt("year") ?: return@composable
                 val month = entry.arguments?.getInt("month") ?: return@composable
                 val goBack = dropUnlessResumed { navController.navigateUp() }
-                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) {
+                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) {
                     MonthDetailScreen(
                         month = YearMonth.of(year, month),
                         onEdit = { id -> dropUnlessResumedNow(entry) { navController.navigate(editRoute(id)) } },

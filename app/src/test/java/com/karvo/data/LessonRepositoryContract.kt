@@ -162,4 +162,38 @@ abstract class LessonRepositoryContract {
         }
         assertEquals(listOf("Existing"), r.allLessons().map { it.student })
     }
+
+    @Test fun saveDayAddsAndOrders() = runTest {
+        val r = repo()
+        r.save(lesson(student = "Low")); r.save(lesson(student = "High"))
+        val (high, low) = r.allLessons()
+        val added = r.saveDay(listOf(lesson(student = " New1 "), low, lesson(student = "New2"), high))
+        assertEquals(listOf("New1", "Low", "New2", "High"), r.allLessons().map { it.student })
+        assertEquals(listOf("New1", "New2"), added.map { r.get(it)!!.student })
+    }
+
+    @Test fun reorderKeepsEverythingElse() = runTest {
+        val r = repo()
+        r.save(lesson(student = "A", minutes = 45, notes = "n").copy(paidOn = d, rateId = 3)); r.save(lesson(student = "B")); r.save(lesson(date = d.plusDays(1), student = "Other"))
+        val before = r.allLessons()
+        val day = before.filter { it.date == d }
+        assertEquals(emptyList<Long>(), r.saveDay(day.reversed()))
+        assertEquals(listOf("Other", "A", "B"), r.allLessons().map { it.student })
+        assertEquals(before.map { it.copy(id = 0) }.toSet(), r.allLessons().map { it.copy(id = 0) }.toSet())
+    }
+
+    @Test fun saveDayKeepsEditsAndLosesNothingWhenOneVanished() = runTest {
+        val r = repo()
+        listOf("A", "B", "C").forEach { r.save(lesson(student = it)) }
+        val (c, b, a) = r.allLessons()
+        r.delete(b); r.save(a.copy(durationMinutes = 90)) // from the linked PC, meanwhile
+        r.saveDay(listOf(a, b, c))
+        assertEquals(listOf("A" to 90, "C" to 60), r.allLessons().map { it.student to it.durationMinutes })
+    }
+
+    @Test fun saveDayAddsNoneWhenOneIsInvalid() = runTest {
+        val r = repo()
+        assertThrows(IllegalArgumentException::class.java) { kotlinx.coroutines.runBlocking { r.saveDay(listOf(lesson(), lesson(minutes = 0))) } }
+        assertEquals(0, r.allLessons().size)
+    }
 }
