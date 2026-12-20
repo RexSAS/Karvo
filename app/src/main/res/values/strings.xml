@@ -148,6 +148,10 @@
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
     <string name="delete">Delete</string>
+    <string name="news_title">News from Karvo</string>
+    <string name="news_hint">What\'s new and tips, also the ones you closed</string>
+    <string name="news_empty">No news right now.</string>
+    <string name="announcement_position">%1$d of %2$d</string>
     <string name="report_problem">Report a problem</string>
     <string name="report_problem_hint">Something wrong, or an idea? Tell us here and see our answers</string>
     <string name="report_problem_body">What you tapped, what you expected, what happened</string>

@@ -84,9 +84,11 @@ class Announcements(context: Context, private val url: String, private val versi
         if (fresh.isNotEmpty()) prefs.edit().putStringSet("notified", notified + fresh.map { it.id }).apply()
     }
 
-    /** What the card shows: today's announcements for this version, not closed. */
-    fun shown(json: String, lang: String): List<Announcement> =
-        parseAnnouncements(json, lang, version, LocalDate.now()).filter { it.id !in _closed.value }
+    /** Today's announcements for this version, also the closed ones: the News from Karvo page. */
+    fun all(json: String, lang: String): List<Announcement> = parseAnnouncements(json, lang, version, LocalDate.now())
+
+    /** What the card shows: [all] but the closed ones. */
+    fun shown(json: String, lang: String): List<Announcement> = all(json, lang).filter { it.id !in _closed.value }
 
     private fun language(): String = AppCompatDelegate.getApplicationLocales()[0]?.language ?: Locale.getDefault().language
 

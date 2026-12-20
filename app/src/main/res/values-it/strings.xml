@@ -146,6 +146,10 @@
     <string name="cancel">Annulla</string>
     <string name="ok">OK</string>
     <string name="delete">Elimina</string>
+    <string name="news_title">Novità da Karvo</string>
+    <string name="news_hint">Annunci e consigli, anche quelli che hai chiuso</string>
+    <string name="news_empty">Nessuna novità al momento.</string>
+    <string name="announcement_position">%1$d di %2$d</string>
     <string name="report_problem">Segnala un problema</string>
     <string name="report_problem_hint">Qualcosa non va, o hai un\'idea? Scrivicelo qui e leggi le risposte</string>
     <string name="report_problem_body">Cosa hai toccato, cosa ti aspettavi, cosa è successo</string>

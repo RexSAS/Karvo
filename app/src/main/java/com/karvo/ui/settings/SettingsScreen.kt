@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Feedback
 import com.karvo.ui.racers.RacerIcon
 import androidx.compose.material.icons.filled.Fingerprint
@@ -117,6 +118,7 @@ fun SettingsScreen(
     onOpenBackups: () -> Unit,
     onOpenLinkedPcs: () -> Unit,
     onOpenReport: () -> Unit,
+    onOpenNews: () -> Unit,
     /** Null in the Play build, which Play keeps up to date. */
     onCheckForUpdates: (() -> Unit)?,
     onShowTour: () -> Unit,
@@ -296,6 +298,14 @@ fun SettingsScreen(
             }
 
             AlpineTile(Modifier.fillMaxWidth()) {
+                ListItem(
+                    colors = transparentRow(),
+                    leadingContent = { Icon(Icons.Filled.Campaign, contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.news_title)) },
+                    supportingContent = { Text(stringResource(R.string.news_hint)) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                    modifier = Modifier.clickable(onClick = onOpenNews),
+                )
                 ListItem(
                     colors = transparentRow(),
                     leadingContent = { Icon(Icons.Filled.School, contentDescription = null) },

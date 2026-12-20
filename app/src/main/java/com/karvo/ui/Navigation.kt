@@ -118,6 +118,9 @@ import com.karvo.BuildConfig
 import com.karvo.KarvoApp
 import com.karvo.R
 import com.karvo.data.Lesson
+import com.karvo.domain.AnnouncementPlace
+import com.karvo.ui.components.LocalOpenPlace
+import com.karvo.ui.news.NewsScreen
 import com.karvo.ui.backup.BackupsScreen
 import com.karvo.ui.backup.RestoreScreen
 import com.karvo.ui.edit.EditLessonScreen
@@ -149,6 +152,7 @@ const val ROUTE_MONTH = "month/{year}/{month}"
 const val ROUTE_BACKUPS = "backups"
 const val ROUTE_LINKED_PCS = "linked-pcs"
 const val ROUTE_REPORT = "report"
+const val ROUTE_NEWS = "news"
 const val ROUTE_RESTORE = "restore/{fileName}"
 const val ROUTE_CAMERA = "camera"
 const val ROUTE_MOMENTS = "moments"
@@ -319,16 +323,37 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
         seasonCard = card
         startDecided = true
     }
+    // An announcement's button: opens its place in Karvo, from the home pages or from News from Karvo.
+    val openPlace: (AnnouncementPlace) -> Unit = { place ->
+        fun showPage(page: Page) {
+            if (currentRoute == ROUTE_HOME) { goToPage(page); return }
+            // Home isn't on screen: the pager is set to the page first, without the slide.
+            pagerScope.launch { pagerState.scrollToPage(currentPages.indexOf(page).coerceAtLeast(0)) }
+            navController.popBackStack(ROUTE_HOME, inclusive = false)
+        }
+        backStackEntry?.let { entry ->
+            dropUnlessResumedNow(entry) {
+                when (place) {
+                    AnnouncementPlace.NewLesson -> navController.navigate(editRoute())
+                    // Switched off, Athletes is turned on in Settings.
+                    AnnouncementPlace.Athletes -> showPage(if (racers == true) Page.Racers else Page.Settings)
+                    AnnouncementPlace.Overview -> showPage(Page.Overview)
+                    AnnouncementPlace.Settings -> showPage(Page.Settings)
+                    AnnouncementPlace.Backups -> navController.navigate(ROUTE_BACKUPS)
+                }
+            }
+        }
+    }
     when (start) {
         StartScreen.Welcome -> WelcomeDialog(onTour = { start = StartScreen.None; tour.start() }, onSkip = { start = StartScreen.None })
         StartScreen.WhatsNew -> WhatsNewDialog(onDismiss = { start = StartScreen.None })
         StartScreen.None -> seasonCard?.let { SeasonWelcomeDialog(it, onDismiss = { seasonCard = null }) }
-            ?: if (startDecided) com.karvo.ui.components.BigAnnouncement() else Unit
+            ?: if (startDecided) com.karvo.ui.components.BigAnnouncement(openPlace) else Unit
     }
 
     val rateList by remember { (context.applicationContext as KarvoApp).container.rateRepository.observe() }.collectAsState(emptyList())
     val pay = remember(rateList) { com.karvo.domain.Pay(rateList) }
-    CompositionLocalProvider(LocalTour provides tour, com.karvo.ui.components.LocalPay provides pay) {
+    CompositionLocalProvider(LocalTour provides tour, LocalOpenPlace provides openPlace, com.karvo.ui.components.LocalPay provides pay) {
     Box {
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -429,6 +454,7 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
                                 SettingsScreen(
                                     onOpenBackups = dropUnlessResumed { navController.navigate(ROUTE_BACKUPS) },
                                     onOpenReport = dropUnlessResumed { navController.navigate(ROUTE_REPORT) },
+                                    onOpenNews = dropUnlessResumed { navController.navigate(ROUTE_NEWS) },
                                     onOpenLinkedPcs = dropUnlessResumed { navController.navigate(ROUTE_LINKED_PCS) },
                                     onCheckForUpdates = updateViewModel?.let { it::checkNow },
                                     onShowTour = tour::start,
@@ -531,6 +557,10 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
                 AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(goBack)) {
                     ReportScreen(onBack = goBack, showMessage = showMessage)
                 }
+            }
+            composable(ROUTE_NEWS) {
+                val goBack = dropUnlessResumed { navController.navigateUp() }
+                AlpineBackdrop(BackdropFigure.None, Modifier.swipeBack(onBack = goBack)) { NewsScreen(onBack = goBack) }
             }
             composable(ROUTE_BACKUPS) { entry ->
                 val goBack = dropUnlessResumed { navController.navigateUp() }
