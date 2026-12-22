@@ -2,7 +2,7 @@
 
 All notable changes to Karvo are listed here. Versions 1.0–1.3 were released as **MasterSki**.
 
-## [4.2] — unreleased
+## [4.2] — 2026-12-22
 
 ### Added
 - Announcements can show **new drawings of Kevin**, downloaded with the news, without updating Karvo.

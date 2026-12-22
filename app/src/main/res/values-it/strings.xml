@@ -547,9 +547,9 @@
     </plurals>
     <string name="whats_new_title">Novità della %1$s</string>
     <string-array name="whats_new_items">
-        <item>Una giornata in una pagina: tocca + e aggiungi tutte le lezioni del giorno, una domanda alla volta, poi salvale insieme.</item>
-        <item>Novità da Karvo ha la sua pagina nelle Impostazioni, dove rileggere quello che hai chiuso.</item>
-        <item>Gli annunci arrivano uno alla volta, appena apri Karvo, e possono portarti subito alla pagina giusta.</item>
+        <item>Kevin porta il cappello di Natale fino al 6 gennaio. Buone feste!</item>
+        <item>I nomi incollati in maiuscolo si sistemano da soli: ROSSI MARIO diventa Rossi Mario appena lo incolli.</item>
+        <item>Le novità da Karvo ora possono portare nuovi disegni di Kevin.</item>
     </string-array>
     <string name="play_update_ready_title">Aggiornamento pronto</string>
     <string name="play_update_ready_text">La nuova versione di Karvo è scaricata. Riavviare ora per usarla? Le tue lezioni restano come sono.</string>

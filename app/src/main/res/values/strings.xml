@@ -549,9 +549,9 @@
     </plurals>
     <string name="whats_new_title">What\'s new in %1$s</string>
     <string-array name="whats_new_items">
-        <item>A whole day on one page: tap + and add all the day\'s lessons, one question at a time, then save them together.</item>
-        <item>News from Karvo has its own page in Settings, where you can read again what you closed.</item>
-        <item>Announcements come one at a time, arrive as soon as you open Karvo, and can take you straight to the right page.</item>
+        <item>Kevin wears a Christmas hat until 6 January. Happy holidays!</item>
+        <item>Names pasted in capitals fix themselves: ROSSI MARIO becomes Rossi Mario as soon as you paste it.</item>
+        <item>News from Karvo can now bring new drawings of Kevin.</item>
     </string-array>
     <string name="play_update_ready_title">Update ready</string>
     <string name="play_update_ready_text">The new version of Karvo is downloaded. Restart now to use it? Your lessons stay as they are.</string>
