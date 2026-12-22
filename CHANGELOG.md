@@ -8,6 +8,9 @@ All notable changes to Karvo are listed here. Versions 1.0–1.3 were released a
 - Announcements can show **new drawings of Kevin**, downloaded with the news, without updating Karvo.
 - At **Christmas** (8 December to 6 January) Kevin wears a Christmas hat.
 
+### Changed
+- A student's name typed or pasted **in capitals** is written normally, already in the field: "ROSSI MARIO" becomes "Rossi Mario" (#16).
+
 ## [4.1] — 2026-12-20
 
 ### Added

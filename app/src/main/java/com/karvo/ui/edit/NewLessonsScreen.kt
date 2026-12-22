@@ -144,6 +144,7 @@ import com.karvo.data.Lesson
 import com.karvo.data.Rate
 import com.karvo.domain.LessonError
 import com.karvo.domain.formatDuration
+import com.karvo.domain.liveName
 import com.karvo.domain.monthTitle
 import com.karvo.ui.components.accentGold
 import com.karvo.ui.components.partlyPaidColor
@@ -616,7 +617,7 @@ private fun DayRow(
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         val blank = LessonError.StudentBlank in draft.errors
                         OutlinedTextField(
-                            value = draft.student, onValueChange = { t -> vm.changeDraft(item.key) { it.copy(student = t) } },
+                            value = draft.student, onValueChange = { t -> vm.changeDraft(item.key) { it.copy(student = liveName(it.student, t)) } },
                             label = { Text(stringResource(R.string.student)) }, singleLine = true, colors = alpineFieldColors(), isError = blank,
                             supportingText = if (blank) { { Text(stringResource(LessonError.StudentBlank.messageRes())) } } else null,
                             modifier = Modifier.fillMaxWidth(),
@@ -808,7 +809,7 @@ private fun NameQuestion(draft: Draft, state: NewLessonsUiState, vm: NewLessonsV
     LaunchedEffect(Unit) { delay(GLIDE.toLong()); focus.requestFocus() }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(
-            value = draft.student, onValueChange = { t -> vm.changeAnswer { it.copy(student = t) } }, label = { Text(stringResource(R.string.student)) },
+            value = draft.student, onValueChange = { t -> vm.changeAnswer { it.copy(student = liveName(it.student, t)) } }, label = { Text(stringResource(R.string.student)) },
             singleLine = true, colors = alpineFieldColors(), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { vm.next() }), modifier = Modifier.fillMaxWidth().focusRequester(focus),
         )

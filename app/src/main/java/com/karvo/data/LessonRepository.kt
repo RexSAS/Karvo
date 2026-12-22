@@ -1,6 +1,7 @@
 package com.karvo.data
 
 import com.karvo.domain.MAX_DURATION_MINUTES
+import com.karvo.domain.properName
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.YearMonth
@@ -29,9 +30,9 @@ interface LessonRepository {
     suspend fun markMonthUnpaid(month: YearMonth)
 }
 
-/** Trims student/notes (blank notes become null) and validates; shared by all repository implementations. */
+/** Trims student/notes (blank notes become null), writes a name in capitals normally and validates; shared by all repository implementations. */
 fun normalizeForSave(lesson: Lesson): Lesson {
-    val student = lesson.student.trim()
+    val student = properName(lesson.student.trim())
     require(student.isNotEmpty()) { "Student must not be blank" }
     require(lesson.durationMinutes in 1..MAX_DURATION_MINUTES) {
         "Duration must be in 1..$MAX_DURATION_MINUTES minutes"

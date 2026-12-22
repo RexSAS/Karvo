@@ -15,7 +15,9 @@ import com.karvo.data.removeQuickPick
 import com.karvo.data.reorderQuickPicks
 import com.karvo.domain.LessonError
 import com.karvo.domain.PaidStatus
+import com.karvo.domain.liveName
 import com.karvo.domain.paidStatus
+import com.karvo.domain.properName
 import com.karvo.domain.validateLesson
 import java.time.LocalDate
 import java.time.YearMonth
@@ -32,7 +34,7 @@ private const val MAX_SUGGESTIONS = 5
 internal fun studentSuggestions(names: List<String>, input: String): List<String> {
     val prefix = input.trim()
     if (prefix.isEmpty()) return emptyList()
-    return names.filter { it.startsWith(prefix, ignoreCase = true) && !it.equals(prefix, ignoreCase = true) }.take(MAX_SUGGESTIONS)
+    return names.map(::properName).distinct().filter { it.startsWith(prefix, ignoreCase = true) && !it.equals(prefix, ignoreCase = true) }.take(MAX_SUGGESTIONS)
 }
 
 data class EditLessonUiState(
@@ -169,7 +171,7 @@ class EditLessonViewModel(
     fun removeQuickPick(minutes: Int) { viewModelScope.launch { settings.removeQuickPick(minutes) } }
     fun reorderQuickPicks(order: List<Int>) { viewModelScope.launch { settings.reorderQuickPicks(order) } }
 
-    fun onStudentChange(text: String) = update { it.copy(student = text, studentTouched = true) }
+    fun onStudentChange(text: String) = update { it.copy(student = liveName(it.student, text), studentTouched = true) }
 
     fun onNotesChange(text: String) = update { it.copy(notes = text) }
 

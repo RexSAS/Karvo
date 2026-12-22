@@ -7,6 +7,28 @@ import java.time.YearMonth
 /** How a student is matched across lessons: ignoring case and surrounding spaces (as the Overview's student count does). */
 fun studentKey(name: String): String = name.trim().lowercase()
 
+private val nameWord = Regex("""[\p{L}\p{M}]+""")
+
+/**
+ * A name in capitals as it's normally written: "ROSSI MARIA D'ANGELO" → "Rossi Maria D'Angelo", "ROSSI Mario" → "Rossi Mario".
+ * Words in mixed case stay ("McDonald"), and so do names whose capitals are only one or two letters ("JP", "Anna MB").
+ */
+fun properName(name: String): String {
+    fun caps(word: String) = word == word.uppercase()
+    if (nameWord.findAll(name).none { it.value.length > 2 && caps(it.value) }) return name
+    return nameWord.replace(name) { if (caps(it.value)) it.value.lowercase().replaceFirstChar(Char::titlecase) else it.value }
+}
+
+/**
+ * [properName] while the field changes from [old] to [new]: at once for pasted text, at the end of the word for typed text
+ * (fixing half a word would turn a typed "MARIO" into "MarIO").
+ */
+fun liveName(old: String, new: String): String {
+    val rest = new.drop(new.commonPrefixWith(old).length)
+    val added = rest.dropLast(rest.commonSuffixWith(old.drop(new.length - rest.length)).length)
+    return if (added.length > 1 || added.any { !it.isLetter() }) properName(new) else new
+}
+
 data class StudentMonth(val month: YearMonth, val minutes: Long, val lessons: List<Lesson>)
 
 data class StudentDetail(

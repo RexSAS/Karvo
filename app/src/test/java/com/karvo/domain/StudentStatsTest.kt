@@ -59,4 +59,29 @@ class StudentStatsTest {
     @Test fun no_lessons_no_page() {
         assertNull(computeStudent(all, "nobody", today, 12, payOf(null)))
     }
+
+    @Test fun a_name_in_capitals_is_written_normally() {
+        mapOf(
+            "ROSSI MARIO" to "Rossi Mario",
+            "ROSSI Mario" to "Rossi Mario",
+            "MARIA GRAZIA D'ANGELO-DE LUCA" to "Maria Grazia D'Angelo-De Luca",
+            "Mario DE LUCA" to "Mario De Luca",
+            "NICOLÒ ÀLVAREZ" to "Nicolò Àlvarez",
+            "McDonald Anna" to "McDonald Anna",
+            "mario rossi" to "mario rossi",
+            "JP" to "JP",
+            "Anna MB" to "Anna MB",
+        ).forEach { (typed, expected) -> assertEquals(expected, properName(typed)) }
+    }
+
+    @Test fun a_name_is_fixed_live_when_pasted_or_at_the_end_of_a_word() {
+        listOf(
+            Triple("", "ROSSI MARIO", "Rossi Mario"),
+            Triple("Anna ", "Anna ROSSI", "Anna Rossi"),
+            Triple("Mario Bianchi", "ROSSI", "Rossi"),
+            Triple("MARI", "MARIO", "MARIO"),
+            Triple("MARIO", "MARIO ", "Mario "),
+            Triple("MARIO", "MARI", "MARI"),
+        ).forEach { (old, new, shown) -> assertEquals(shown, liveName(old, new)) }
+    }
 }

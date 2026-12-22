@@ -42,6 +42,14 @@ abstract class LessonRepositoryContract {
         assertEquals(l, r.get(id))
     }
 
+    @Test fun aNameInCapitalsIsSavedNormally() = runTest {
+        val r = repo()
+        r.save(lesson(student = " ROSSI MARIO "))
+        r.addAll(listOf(lesson(student = "BIANCHI ANNA")))
+        r.saveDay(listOf(lesson(student = "DE LUCA PIA")))
+        assertEquals(setOf("Rossi Mario", "Bianchi Anna", "De Luca Pia"), r.allLessons().map { it.student }.toSet())
+    }
+
     @Test fun normalizes() = runTest {
         val r = repo()
         val id = r.save(lesson(student = "  Anna ", notes = "   "))

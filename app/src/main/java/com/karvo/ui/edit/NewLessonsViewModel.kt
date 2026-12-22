@@ -19,6 +19,7 @@ import com.karvo.data.reorderQuickPicks
 import com.karvo.domain.LessonError
 import com.karvo.domain.PaidStatus
 import com.karvo.domain.paidStatus
+import com.karvo.domain.properName
 import com.karvo.domain.validateLesson
 import java.time.Clock
 import java.time.LocalDate
@@ -213,7 +214,7 @@ class NewLessonsViewModel(
             else -> Unit
         }
         // A known student keeps the spelling used before.
-        val clean = if (asking.question == Question.Name) draft.copy(student = lastWith(draft.student)?.student ?: draft.student.trim()) else draft
+        val clean = if (asking.question == Question.Name) draft.copy(student = properName(lastWith(draft.student)?.student ?: draft.student.trim())) else draft
         val next = s.questions.firstOrNull { it > asking.question }
         if (next != null) s.copy(asking = Asking(next, clean)) else s.copy(asking = null, items = s.items + DayItem(nextKey++, draft = clean))
     }

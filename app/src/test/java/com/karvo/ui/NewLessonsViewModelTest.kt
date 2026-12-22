@@ -81,6 +81,12 @@ class NewLessonsViewModelTest {
         assertEquals(0, vm.s.asking!!.draft.minutes); assertNull(vm.s.asking!!.draft.rateId) // offered, not chosen
     }
 
+    @Test fun aPastedNameInCapitalsIsFixedAtOnce() = runTest {
+        val vm = vm()
+        vm.startAsking(); vm.changeAnswer { it.copy(student = "ROSSI MARIO") }; vm.next()
+        assertEquals("Rossi Mario", vm.s.asking!!.draft.student)
+    }
+
     @Test fun savesAllOnTheSameDayInTheirOrder() = runTest {
         saved("Old")
         val vm = vm(); vm.add("A", 60, 2); vm.add("B", 45)
