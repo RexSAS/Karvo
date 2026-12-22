@@ -20,11 +20,11 @@ It writes the two SVG files here, the web copies, and the Android layers (`app/s
 
 ## A new pose for announcements
 
-Karvo 4.2 and later download a pose they don't know, so it needs no app update:
+Karvo 4.2 and later, and the iPhone app, download a pose they don't know, so it needs no app update:
 
 1. Draw it in `kevin.mjs` (in `kevin(pose)`, like the others).
 2. Run `node docs/mascot/kevin.mjs --news <pose> ../karvo-web`. It writes `kevin/<pose>.png` (his head, which the app
-   moves) and `kevin/<pose>.svg` there, and `kevin-<pose>.svg` here. Push karvo-web.
+   moves) and `kevin/<pose>.svg` (for the iPhone) there, and `kevin-<pose>.svg` here. Push karvo-web.
 3. Add it to `KEVINS` in `scripts/announcement-maker.html`.
 
 Phones keep a drawing for as long as an announcement uses it: a changed drawing needs a new name. Karvo before 4.2, and a
