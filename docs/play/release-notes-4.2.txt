@@ -1,0 +1,10 @@
+<en-US>
+• Kevin wears a Christmas hat until 6 January. Happy holidays!
+• Student names pasted in capitals fix themselves: ROSSI MARIO becomes Rossi Mario
+• News from Karvo can bring new drawings of Kevin
+</en-US>
+<it-IT>
+• Kevin porta il cappello di Natale fino al 6 gennaio. Buone feste!
+• I nomi degli allievi incollati in maiuscolo si sistemano da soli: ROSSI MARIO diventa Rossi Mario
+• Le novità da Karvo possono portare nuovi disegni di Kevin
+</it-IT>
