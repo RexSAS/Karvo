@@ -1,0 +1,6 @@
+<en-US>
+• Share Karvo: a button at the top of Settings sends it to another instructor, on Android, iPhone or PC
+</en-US>
+<it-IT>
+• Condividi Karvo: un pulsante in cima alle Impostazioni lo manda a un altro maestro, su Android, iPhone o PC
+</it-IT>

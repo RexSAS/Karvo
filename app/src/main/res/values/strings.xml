@@ -549,9 +549,7 @@
     </plurals>
     <string name="whats_new_title">What\'s new in %1$s</string>
     <string-array name="whats_new_items">
-        <item>Kevin wears a Christmas hat until 6 January. Happy holidays!</item>
-        <item>Names pasted in capitals fix themselves: ROSSI MARIO becomes Rossi Mario as soon as you paste it.</item>
-        <item>News from Karvo can now bring new drawings of Kevin.</item>
+        <item>Share Karvo: a button at the top of Settings sends it to another instructor, on Android, iPhone or PC.</item>
     </string-array>
     <string name="play_update_ready_title">Update ready</string>
     <string name="play_update_ready_text">The new version of Karvo is downloaded. Restart now to use it? Your lessons stay as they are.</string>

@@ -2,10 +2,10 @@
 
 All notable changes to Karvo are listed here. Versions 1.0–1.3 were released as **MasterSki**.
 
-## [Unreleased]
+## [4.3] — 2026-12-26
 
 ### Added
-- **Share Karvo**: a card in Settings sends a message with karvo.rxsas.it; Karvo also asks once, after the 10th lesson.
+- **Share Karvo**: a card at the top of Settings sends a message with karvo.rxsas.it; Karvo also asks once, after the 10th lesson.
 
 ## [4.2] — 2026-12-22
 
