@@ -80,4 +80,9 @@ class SettingsRepositoryTest {
         assertEquals(true, repo.biometricReveal.first())
         repo.setBiometricReveal(false); assertEquals(false, repo.biometricReveal.first())
     }
+
+    @Test fun shareIsAskedOnlyOnce() = runTest {
+        assertEquals(false, repo.shareAsked.first())
+        repo.setShareAsked(); assertEquals(true, repo.shareAsked.first())
+    }
 }

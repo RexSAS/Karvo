@@ -35,6 +35,7 @@ import com.karvo.BuildConfig
 import com.karvo.R
 import com.karvo.ui.components.Kevin
 import com.karvo.ui.components.KevinPose
+import com.karvo.ui.components.ShareKarvoButton
 import com.karvo.ui.theme.KarvoMotion
 import kotlinx.coroutines.delay
 
@@ -81,6 +82,28 @@ fun RacersWelcomeDialog(onTour: () -> Unit, onSkip: () -> Unit) {
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                         TextButton(onClick = onSkip) { Text(stringResource(R.string.tour_skip)) }
                         Button(onClick = onTour) { Text(stringResource(R.string.welcome_tour)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Asks once to share Karvo, after the 10th lesson; "Not now" is for good, the card in Settings stays. */
+@Composable
+fun ShareAskDialog(ask: ShareAsk, onDone: () -> Unit) {
+    Dialog(onDismissRequest = onDone) {
+        Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+            Column(Modifier.padding(24.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Kevin(KevinPose.Idle, Modifier.size(width = 150.dp, height = 145.dp))
+                Entrance(500) { Text(stringResource(if (ask == ShareAsk.TenLessons) R.string.share_ask_title_ten else R.string.share_ask_title_many),
+                    style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center) }
+                Entrance(580) { Text(stringResource(R.string.share_ask_body), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Entrance(660) {
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = onDone) { Text(stringResource(R.string.share_ask_no)) }
+                        ShareKarvoButton(onShared = onDone)
                     }
                 }
             }

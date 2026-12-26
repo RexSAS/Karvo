@@ -687,4 +687,12 @@
         <item quantity="one">%d lesson isn\'t saved yet.</item>
         <item quantity="other">%d lessons aren\'t saved yet.</item>
     </plurals>
+    <string name="share_karvo">Share Karvo</string>
+    <string name="share_karvo_title">Know another instructor?</string>
+    <string name="share_karvo_body">Karvo is free and grows by word of mouth. Send it to someone you teach with.</string>
+    <string name="share_karvo_message">I keep track of my ski lessons and hours with Karvo. It\'s free, for Android, iPhone and PC: https://karvo.rxsas.it</string>
+    <string name="share_ask_title_ten">10 lessons with Karvo!</string>
+    <string name="share_ask_title_many">You\'re on a roll with Karvo!</string>
+    <string name="share_ask_body">Is it saving you time? Tell a colleague: Karvo is free, and instructors hear about it from other instructors.</string>
+    <string name="share_ask_no">Not now</string>
 </resources>

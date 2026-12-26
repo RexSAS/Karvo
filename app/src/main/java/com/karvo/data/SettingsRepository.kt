@@ -50,6 +50,10 @@ interface SettingsRepository {
     val welcomedSeason: Flow<Int?>
     suspend fun setWelcomedSeason(startYear: Int)
 
+    /** Karvo has already asked, once, to be shared (see onboarding/ShareAsk). */
+    val shareAsked: Flow<Boolean>
+    suspend fun setShareAsked()
+
     val biometricReveal: Flow<Boolean>
     suspend fun setBiometricReveal(on: Boolean)
 
@@ -105,6 +109,10 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
     private val welcomedSeasonKey = intPreferencesKey("welcomed_season")
     override val welcomedSeason: Flow<Int?> = store.data.map { it[welcomedSeasonKey] }
     override suspend fun setWelcomedSeason(startYear: Int) { store.edit { it[welcomedSeasonKey] = startYear } }
+
+    private val shareAskedKey = booleanPreferencesKey("share_asked")
+    override val shareAsked: Flow<Boolean> = store.data.map { it[shareAskedKey] ?: false }
+    override suspend fun setShareAsked() { store.edit { it[shareAskedKey] = true } }
 
     override val biometricReveal: Flow<Boolean> = store.data.map { it[biometricKey] ?: true }
 

@@ -54,6 +54,10 @@ class FakeSettingsRepository(
     override val welcomedSeason: Flow<Int?> = welcomed
     override suspend fun setWelcomedSeason(startYear: Int) { welcomed.value = startYear }
 
+    private val shareAskedValue = MutableStateFlow(false)
+    override val shareAsked: Flow<Boolean> = shareAskedValue
+    override suspend fun setShareAsked() { shareAskedValue.value = true }
+
     private val biometricValue = MutableStateFlow(true)
     override val biometricReveal: Flow<Boolean> = biometricValue
     override suspend fun setBiometricReveal(on: Boolean) {

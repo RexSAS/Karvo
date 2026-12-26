@@ -5,6 +5,9 @@ import com.karvo.domain.SeasonWelcome
 import com.karvo.domain.seasonWelcome
 import com.karvo.domain.seasonOf
 import com.karvo.onboarding.SeasonWelcomeDialog
+import com.karvo.onboarding.ShareAsk
+import com.karvo.onboarding.ShareAskDialog
+import com.karvo.onboarding.shareAsk
 import java.time.ZoneId
 import com.karvo.domain.studentKey
 import com.karvo.ui.overview.StudentScreen
@@ -98,6 +101,7 @@ import com.karvo.onboarding.WhatsNewDialog
 import com.karvo.onboarding.startScreen
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -286,14 +290,15 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
             snackbarHostState.showSnackbar(message)
         }
     }
-    val showUndoFor: (String, suspend () -> Unit) -> Unit = { message, undo ->
+    // [onKept] runs once the message is gone and Undo wasn't tapped.
+    fun showUndoFor(message: String, onKept: suspend () -> Unit = {}, undo: suspend () -> Unit) {
         snackbarScope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
                 message,
                 actionLabel = context.getString(R.string.undo),
                 duration = SnackbarDuration.Short)
-            if (result == SnackbarResult.ActionPerformed) undo()
+            if (result == SnackbarResult.ActionPerformed) undo() else onKept()
         }
     }
     val showUndo: (Lesson) -> Unit = { lesson -> showUndoFor(context.getString(R.string.lesson_deleted)) { lessonRepository.restore(lesson) } }
@@ -324,6 +329,12 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
         start = screen
         seasonCard = card
         startDecided = true
+    }
+    // Asked once, when the "saved" message with its Undo is gone, on the home pages and after any badge (see below).
+    var pendingShareAsk by rememberSaveable { mutableStateOf<ShareAsk?>(null) }
+    val askToShare: suspend (Int) -> Unit = { added ->
+        val asked = (context.applicationContext as KarvoApp).container.settingsRepository.shareAsked.first()
+        shareAsk(lessonRepository.allLessons().size, added, asked)?.let { pendingShareAsk = it }
     }
     // An announcement's button: opens its place in Karvo, from the home pages or from News from Karvo.
     val openPlace: (AnnouncementPlace) -> Unit = { place ->
@@ -602,7 +613,7 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
                     onRemoved = { putBack -> showUndoFor(context.getString(R.string.lesson_removed)) { putBack() } },
                     onSaved = { ids ->
                         goBack()
-                        showUndoFor(context.resources.getQuantityString(R.plurals.lessons_saved, ids.size, ids.size)) {
+                        showUndoFor(context.resources.getQuantityString(R.plurals.lessons_saved, ids.size, ids.size), onKept = { askToShare(ids.size) }) {
                             ids.forEach { new -> lessonRepository.get(new)?.let { lessonRepository.delete(it) } }
                         }
                     },
@@ -752,6 +763,12 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
                 navController.navigate(ROUTE_BADGES) { launchSingleTop = true }
             },
         )
+    }
+    pendingShareAsk?.takeIf { unlocked == null && currentRoute == ROUTE_HOME && tour.current == null }?.let { ask ->
+        ShareAskDialog(ask, onDone = {
+            pendingShareAsk = null
+            snackbarScope.launch { (context.applicationContext as KarvoApp).container.settingsRepository.setShareAsked() }
+        })
     }
     }
     }

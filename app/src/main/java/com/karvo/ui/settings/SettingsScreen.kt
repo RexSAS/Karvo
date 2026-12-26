@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Feedback
+import com.karvo.ui.components.ShareKarvoCard
 import com.karvo.ui.racers.RacerIcon
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Computer
@@ -386,6 +387,8 @@ fun SettingsScreen(
                     modifier = Modifier.clickable(enabled = !restoringMoments) { showRestoreConsent = true },
                 )
             }
+
+            ShareKarvoCard()
 
             AlpineTile(Modifier.fillMaxWidth()) {
                 ListItem(

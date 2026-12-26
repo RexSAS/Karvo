@@ -685,4 +685,12 @@
         <item quantity="one">%d lezione non è ancora salvata.</item>
         <item quantity="other">%d lezioni non sono ancora salvate.</item>
     </plurals>
+    <string name="share_karvo">Condividi Karvo</string>
+    <string name="share_karvo_title">Conosci altri maestri?</string>
+    <string name="share_karvo_body">Karvo è gratis e cresce col passaparola. Mandalo a chi insegna con te.</string>
+    <string name="share_karvo_message">Segno le mie lezioni di sci e le ore con Karvo. È gratis, per Android, iPhone e PC: https://karvo.rxsas.it</string>
+    <string name="share_ask_title_ten">10 lezioni con Karvo!</string>
+    <string name="share_ask_title_many">Vai forte con Karvo!</string>
+    <string name="share_ask_body">Ti fa risparmiare tempo? Dillo a un collega: Karvo è gratis, e i maestri lo scoprono da altri maestri.</string>
+    <string name="share_ask_no">Non ora</string>
 </resources>
