@@ -222,6 +222,8 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            ShareKarvoCard()
+
             RatesSection(
                 rates = state.rates,
                 onSave = viewModel::saveRate,
@@ -387,8 +389,6 @@ fun SettingsScreen(
                     modifier = Modifier.clickable(enabled = !restoringMoments) { showRestoreConsent = true },
                 )
             }
-
-            ShareKarvoCard()
 
             AlpineTile(Modifier.fillMaxWidth()) {
                 ListItem(
