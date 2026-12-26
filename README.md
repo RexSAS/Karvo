@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/RexSAS/Karvo/releases/latest"><img src="https://img.shields.io/github/v/release/RexSAS/Karvo?label=download&color=1565C0" alt="Latest release"></a>
-  <a href="https://play.google.com/store/apps/details?id=com.karvo"><img src="https://img.shields.io/badge/Google%20Play-closed%20test-414141?logo=googleplay&logoColor=white" alt="Karvo on Google Play (closed test)"></a>
+  <a href="https://play.google.com/store/apps/details?id=com.karvo"><img src="https://img.shields.io/badge/Google%20Play-download-414141?logo=googleplay&logoColor=white" alt="Karvo on Google Play"></a>
   <a href="https://karvo.rxsas.it"><img src="https://img.shields.io/badge/PC%20%26%20iPhone-karvo.rxsas.it-1565C0" alt="Karvo on PC and iPhone: karvo.rxsas.it"></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 8.0+">
   <img src="https://img.shields.io/badge/languages-Italiano%20%C2%B7%20English-1565C0" alt="Italiano and English">
@@ -124,7 +124,7 @@ See the [changelog](CHANGELOG.md) for what's new in each version.
 
 ## Download
 
-Karvo is on **[Google Play](https://play.google.com/store/apps/details?id=com.karvo)**, in a closed test for now: the page opens once you've joined the test as a tester. Everyone else can install the APK from the [latest GitHub release](https://github.com/RexSAS/Karvo/releases/latest): download **`Karvo-x.y.apk`**, open it and allow *Install unknown apps* when Android asks. The GitHub version updates itself from inside the app.
+Karvo is on **[Google Play](https://play.google.com/store/apps/details?id=com.karvo)**, free for everyone. You can also install the APK from the [latest GitHub release](https://github.com/RexSAS/Karvo/releases/latest): download **`Karvo-x.y.apk`**, open it and allow *Install unknown apps* when Android asks. The GitHub version updates itself from inside the app.
 
 On a PC or an iPhone, open **[karvo.rxsas.it](https://karvo.rxsas.it)** and link it to the app on your phone.
 
