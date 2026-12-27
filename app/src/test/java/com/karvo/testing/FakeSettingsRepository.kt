@@ -1,5 +1,6 @@
 package com.karvo.testing
 
+import com.karvo.onboarding.RATE_ASK_LESSONS
 import com.karvo.data.DEFAULT_QUICK_PICKS
 import com.karvo.data.DEFAULT_SEASON_START_MONTH
 import com.karvo.data.DEFAULT_TIME_ZONE
@@ -57,6 +58,13 @@ class FakeSettingsRepository(
     private val shareAskedValue = MutableStateFlow(false)
     override val shareAsked: Flow<Boolean> = shareAskedValue
     override suspend fun setShareAsked() { shareAskedValue.value = true }
+
+    private val rateAskedValue = MutableStateFlow(false)
+    override val rateAsked: Flow<Boolean> = rateAskedValue
+    override suspend fun setRateAsked() { rateAskedValue.value = true }
+    private val rateAskAtValue = MutableStateFlow(RATE_ASK_LESSONS)
+    override val rateAskAt: Flow<Int> = rateAskAtValue
+    override suspend fun setRateAskAt(lessons: Int) { rateAskAtValue.value = lessons }
 
     private val biometricValue = MutableStateFlow(true)
     override val biometricReveal: Flow<Boolean> = biometricValue

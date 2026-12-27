@@ -549,7 +549,7 @@
     </plurals>
     <string name="whats_new_title">What\'s new in %1$s</string>
     <string-array name="whats_new_items">
-        <item>Share Karvo: a button at the top of Settings sends it to another instructor, on Android, iPhone or PC.</item>
+        <item>Do you have Karvo from Google Play? You can now rate it from Settings: your stars help other instructors find it.</item>
     </string-array>
     <string name="play_update_ready_title">Update ready</string>
     <string name="play_update_ready_text">The new version of Karvo is downloaded. Restart now to use it? Your lessons stay as they are.</string>
@@ -693,4 +693,11 @@
     <string name="share_ask_title_many">You\'re on a roll with Karvo!</string>
     <string name="share_ask_body">Is it saving you time? Tell a colleague: Karvo is free, and instructors hear about it from other instructors.</string>
     <string name="share_ask_no">Not now</string>
+    <string name="rate_karvo">Rate Karvo</string>
+    <string name="rate_karvo_play">Rate on Google Play</string>
+    <string name="rate_karvo_body">Your stars help other instructors find it.</string>
+    <string name="rate_ask_no">No</string>
+    <string name="rate_ask_later">Later</string>
+    <string name="rate_ask_title">Would you rate Karvo?</string>
+    <string name="rate_ask_body">A rating on Google Play supports the app and helps other instructors find it. It only takes a minute.</string>
 </resources>

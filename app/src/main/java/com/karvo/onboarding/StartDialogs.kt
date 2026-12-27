@@ -35,6 +35,7 @@ import com.karvo.BuildConfig
 import com.karvo.R
 import com.karvo.ui.components.Kevin
 import com.karvo.ui.components.KevinPose
+import com.karvo.ui.components.RateKarvoButton
 import com.karvo.ui.components.ShareKarvoButton
 import com.karvo.ui.theme.KarvoMotion
 import kotlinx.coroutines.delay
@@ -91,21 +92,41 @@ fun RacersWelcomeDialog(onTour: () -> Unit, onSkip: () -> Unit) {
 
 /** Asks once to share Karvo, after the 10th lesson; "Not now" is for good, the card in Settings stays. */
 @Composable
-fun ShareAskDialog(ask: ShareAsk, onDone: () -> Unit) {
-    Dialog(onDismissRequest = onDone) {
+fun ShareAskDialog(ask: ShareAsk, onDone: () -> Unit) = AskDialog(
+    title = stringResource(if (ask == ShareAsk.TenLessons) R.string.share_ask_title_ten else R.string.share_ask_title_many),
+    body = stringResource(R.string.share_ask_body),
+    onDismiss = onDone,
+) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = onDone) { Text(stringResource(R.string.share_ask_no)) }
+        ShareKarvoButton(onShared = onDone)
+    }
+}
+
+/** Asks for a rating on Google Play (see RateAsk): [onDone] is for good, [onLater] (also a tap outside) asks again. */
+@Composable
+fun RateAskDialog(onDone: () -> Unit, onLater: () -> Unit) =
+    AskDialog(stringResource(R.string.rate_ask_title), stringResource(R.string.rate_ask_body), onDismiss = onLater) {
+        Column(Modifier.padding(top = 8.dp)) {
+            RateKarvoButton(Modifier.fillMaxWidth(), onRated = onDone)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = onDone) { Text(stringResource(R.string.rate_ask_no)) }
+                TextButton(onClick = onLater) { Text(stringResource(R.string.rate_ask_later)) }
+            }
+        }
+    }
+
+/** Kevin asks a favour, with [buttons] to answer. */
+@Composable
+private fun AskDialog(title: String, body: String, onDismiss: () -> Unit, buttons: @Composable () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
         Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
             Column(Modifier.padding(24.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Kevin(KevinPose.Idle, Modifier.size(width = 150.dp, height = 145.dp))
-                Entrance(500) { Text(stringResource(if (ask == ShareAsk.TenLessons) R.string.share_ask_title_ten else R.string.share_ask_title_many),
-                    style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center) }
-                Entrance(580) { Text(stringResource(R.string.share_ask_body), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+                Entrance(500) { Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center) }
+                Entrance(580) { Text(body, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                Entrance(660) {
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = onDone) { Text(stringResource(R.string.share_ask_no)) }
-                        ShareKarvoButton(onShared = onDone)
-                    }
-                }
+                Entrance(660, buttons)
             }
         }
     }

@@ -547,7 +547,7 @@
     </plurals>
     <string name="whats_new_title">Novità della %1$s</string>
     <string-array name="whats_new_items">
-        <item>Condividi Karvo: un pulsante in cima alle Impostazioni lo manda a un altro maestro, su Android, iPhone o PC.</item>
+        <item>Hai Karvo da Google Play? Ora puoi valutarlo dalle Impostazioni: le tue stelle aiutano altri maestri a trovarlo.</item>
     </string-array>
     <string name="play_update_ready_title">Aggiornamento pronto</string>
     <string name="play_update_ready_text">La nuova versione di Karvo è scaricata. Riavviare ora per usarla? Le tue lezioni restano come sono.</string>
@@ -691,4 +691,11 @@
     <string name="share_ask_title_many">Vai forte con Karvo!</string>
     <string name="share_ask_body">Ti fa risparmiare tempo? Dillo a un collega: Karvo è gratis, e i maestri lo scoprono da altri maestri.</string>
     <string name="share_ask_no">Non ora</string>
+    <string name="rate_karvo">Valuta Karvo</string>
+    <string name="rate_karvo_play">Valuta su Google Play</string>
+    <string name="rate_karvo_body">Le tue stelle aiutano altri maestri a trovarlo.</string>
+    <string name="rate_ask_no">No</string>
+    <string name="rate_ask_later">Più tardi</string>
+    <string name="rate_ask_title">Ti va di valutare Karvo?</string>
+    <string name="rate_ask_body">Una valutazione su Google Play sostiene l\'app e aiuta altri maestri a trovarla. Ci vuole solo un minuto.</string>
 </resources>

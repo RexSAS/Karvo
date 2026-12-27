@@ -73,14 +73,21 @@ fun AnnouncementCards(modifier: Modifier = Modifier) {
     cards.firstOrNull()?.let { a -> key(a.id) { AnnouncementCard(a, onClose = { news.close(a.id) }, modifier, count = cards.size) } }
 }
 
-/** The first big announcement not seen yet, as a page like What's new; once closed (or its button tapped) it's done. */
+/** The first big announcement not seen yet, if any. */
 @Composable
-fun BigAnnouncement(onOpenPlace: (AnnouncementPlace) -> Unit) {
+fun bigAnnouncement(): Announcement? {
     val news = (LocalContext.current.applicationContext as KarvoApp).container.announcements
     val file by news.file.collectAsState()
     news.closed.collectAsState().value
     val lang = LocalConfiguration.current.locales[0].language
-    val a = news.shown(file, lang).firstOrNull { it.big } ?: return
+    return news.shown(file, lang).firstOrNull { it.big }
+}
+
+/** The [bigAnnouncement] as a page like What's new; once closed (or its button tapped) it's done. */
+@Composable
+fun BigAnnouncement(onOpenPlace: (AnnouncementPlace) -> Unit) {
+    val news = (LocalContext.current.applicationContext as KarvoApp).container.announcements
+    val a = bigAnnouncement() ?: return
     key(a.id) { AnnouncementDialog(a, onClose = { news.close(a.id) }, onOpenPlace) }
 }
 

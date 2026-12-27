@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Feedback
+import com.karvo.ui.components.RateKarvoCard
 import com.karvo.ui.components.ShareKarvoCard
 import com.karvo.ui.racers.RacerIcon
 import androidx.compose.material.icons.filled.Fingerprint
@@ -390,6 +391,7 @@ fun SettingsScreen(
                 )
             }
 
+            if (!BuildConfig.UPDATER) RateKarvoCard()
             AlpineTile(Modifier.fillMaxWidth()) {
                 ListItem(
                     colors = transparentRow(),

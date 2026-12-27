@@ -1,5 +1,6 @@
 package com.karvo.data
 
+import com.karvo.onboarding.RATE_ASK_LESSONS
 import kotlinx.coroutines.flow.first
 import com.karvo.domain.MAX_DURATION_MINUTES
 import androidx.datastore.core.DataStore
@@ -53,6 +54,12 @@ interface SettingsRepository {
     /** Karvo has already asked, once, to be shared (see onboarding/ShareAsk). */
     val shareAsked: Flow<Boolean>
     suspend fun setShareAsked()
+
+    /** Karvo's ask to be rated was answered yes or no; until then, how many lessons it asks at (see onboarding/RateAsk). */
+    val rateAsked: Flow<Boolean>
+    suspend fun setRateAsked()
+    val rateAskAt: Flow<Int>
+    suspend fun setRateAskAt(lessons: Int)
 
     val biometricReveal: Flow<Boolean>
     suspend fun setBiometricReveal(on: Boolean)
@@ -113,6 +120,12 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
     private val shareAskedKey = booleanPreferencesKey("share_asked")
     override val shareAsked: Flow<Boolean> = store.data.map { it[shareAskedKey] ?: false }
     override suspend fun setShareAsked() { store.edit { it[shareAskedKey] = true } }
+    private val rateAskedKey = booleanPreferencesKey("rate_asked")
+    override val rateAsked: Flow<Boolean> = store.data.map { it[rateAskedKey] ?: false }
+    override suspend fun setRateAsked() { store.edit { it[rateAskedKey] = true } }
+    private val rateAskAtKey = intPreferencesKey("rate_ask_at")
+    override val rateAskAt: Flow<Int> = store.data.map { it[rateAskAtKey] ?: RATE_ASK_LESSONS }
+    override suspend fun setRateAskAt(lessons: Int) { store.edit { it[rateAskAtKey] = lessons } }
 
     override val biometricReveal: Flow<Boolean> = store.data.map { it[biometricKey] ?: true }
 

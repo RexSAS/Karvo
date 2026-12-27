@@ -1,0 +1,6 @@
+<en-US>
+• Rate Karvo: a new card in Settings opens its page on Google Play. Your stars help other instructors find it
+</en-US>
+<it-IT>
+• Valuta Karvo: una nuova scheda nelle Impostazioni apre la sua pagina su Google Play. Le tue stelle aiutano altri maestri a trovarlo
+</it-IT>

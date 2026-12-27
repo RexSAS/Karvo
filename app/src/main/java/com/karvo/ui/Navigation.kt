@@ -5,6 +5,9 @@ import com.karvo.domain.SeasonWelcome
 import com.karvo.domain.seasonWelcome
 import com.karvo.domain.seasonOf
 import com.karvo.onboarding.SeasonWelcomeDialog
+import com.karvo.onboarding.RateAskDialog
+import com.karvo.onboarding.RATE_ASK_LESSONS
+import com.karvo.onboarding.rateAskDue
 import com.karvo.onboarding.ShareAsk
 import com.karvo.onboarding.ShareAskDialog
 import com.karvo.onboarding.shareAsk
@@ -315,6 +318,8 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
     var seasonCard by remember { mutableStateOf<SeasonWelcome?>(null) }
     // A badge's unlock moment waits until Welcome / What's new / the season card have been decided.
     var startDecided by remember { mutableStateOf(false) }
+    // Counted at launch only, so the rating is never asked right after saving a lesson, where the share popup has its turn.
+    var lessonsAtStart by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         val container = (context.applicationContext as KarvoApp).container
         val settings = container.settingsRepository
@@ -328,12 +333,14 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
         if (screen != StartScreen.None) kotlinx.coroutines.delay(700) // after the splash, so its animations are seen
         start = screen
         seasonCard = card
+        lessonsAtStart = all.size
         startDecided = true
     }
     // Asked once, when the "saved" message with its Undo is gone, on the home pages and after any badge (see below).
     var pendingShareAsk by rememberSaveable { mutableStateOf<ShareAsk?>(null) }
+    var askedNow by remember { mutableStateOf(false) } // one favour at a time: after one, the other waits for another launch
     val askToShare: suspend (Int) -> Unit = { added ->
-        val asked = (context.applicationContext as KarvoApp).container.settingsRepository.shareAsked.first()
+        val asked = askedNow || (context.applicationContext as KarvoApp).container.settingsRepository.shareAsked.first()
         shareAsk(lessonRepository.allLessons().size, added, asked)?.let { pendingShareAsk = it }
     }
     // An announcement's button: opens its place in Karvo, from the home pages or from News from Karvo.
@@ -767,8 +774,25 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
     pendingShareAsk?.takeIf { unlocked == null && currentRoute == ROUTE_HOME && tour.current == null }?.let { ask ->
         ShareAskDialog(ask, onDone = {
             pendingShareAsk = null
+            askedNow = true
             snackbarScope.launch { (context.applicationContext as KarvoApp).container.settingsRepository.setShareAsked() }
         })
+    }
+    // The rating, Play build only: never in a launch where something else was already shown.
+    if (!BuildConfig.UPDATER) {
+        val settings = (context.applicationContext as KarvoApp).container.settingsRepository
+        val rateAsked by remember { settings.rateAsked }.collectAsState(true)
+        val rateAskAt by remember { settings.rateAskAt }.collectAsState(Int.MAX_VALUE)
+        val busy = start != StartScreen.None || seasonCard != null || unlocked != null || pendingShareAsk != null || tour.current != null ||
+            com.karvo.ui.components.bigAnnouncement() != null
+        var rateLater by remember { mutableStateOf(false) }
+        LaunchedEffect(busy) { if (busy) rateLater = true }
+        if (startDecided && !busy && !rateLater && !askedNow && currentRoute == ROUTE_HOME && rateAskDue(lessonsAtStart, rateAsked, rateAskAt)) {
+            RateAskDialog(
+                onDone = { askedNow = true; snackbarScope.launch { settings.setRateAsked() } },
+                onLater = { askedNow = true; snackbarScope.launch { settings.setRateAskAt(lessonsAtStart + RATE_ASK_LESSONS) } },
+            )
+        }
     }
     }
     }

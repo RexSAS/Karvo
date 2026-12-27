@@ -1,5 +1,6 @@
 package com.karvo.data
 
+import com.karvo.onboarding.RATE_ASK_LESSONS
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -84,5 +85,12 @@ class SettingsRepositoryTest {
     @Test fun shareIsAskedOnlyOnce() = runTest {
         assertEquals(false, repo.shareAsked.first())
         repo.setShareAsked(); assertEquals(true, repo.shareAsked.first())
+    }
+
+    @Test fun ratingIsPostponedOrAnswered() = runTest {
+        assertEquals(RATE_ASK_LESSONS, repo.rateAskAt.first())
+        repo.setRateAskAt(45); assertEquals(45, repo.rateAskAt.first())
+        assertEquals(false, repo.rateAsked.first())
+        repo.setRateAsked(); assertEquals(true, repo.rateAsked.first())
     }
 }

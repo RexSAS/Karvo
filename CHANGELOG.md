@@ -2,6 +2,11 @@
 
 All notable changes to Karvo are listed here. Versions 1.0–1.3 were released as **MasterSki**.
 
+## [4.3.1] — 2026-12-27
+
+### Added
+- **Rate Karvo** (Google Play version): a card in Settings opens Karvo's page on Google Play; Karvo also asks from the 20th lesson, and "Later" asks again after 20 more.
+
 ## [4.3] — 2026-12-26
 
 ### Added
