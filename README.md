@@ -88,7 +88,7 @@ For instructors who also coach a team: switch on *Athletes* in Settings.
 
 ## Privacy
 
-Karvo has no accounts, no analytics and no ads, and keeps no copy of your lessons on any server: they live only on your phone. Photos and videos go to your phone's gallery. Fingerprint unlock is handled by Android: Karvo never sees your fingerprint.
+Karvo has no accounts and no ads, and the Android app has no analytics and keeps no copy of your lessons on any server: they live only on your phone. If you accept, the iPhone app sends usage statistics about its settings, never your lessons; you can turn them off in Settings ([privacy policy](PRIVACY.md)). Photos and videos go to your phone's gallery. Fingerprint unlock is handled by Android: Karvo never sees your fingerprint.
 
 Karvo uses the internet for just two things, and only when you choose them:
 - **Linking a PC**: the data travels end-to-end encrypted through a relay (`link.rxsas.it`) that can't read it and stores none of it.
