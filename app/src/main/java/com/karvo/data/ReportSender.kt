@@ -3,6 +3,8 @@ package com.karvo.data
 import android.content.Context
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -66,7 +68,34 @@ fun rememberReport(context: Context, report: SentReport) {
 
 /** [mine]: written by this reporter from the app; otherwise an answer (RexSAS = Karvo) or someone else on GitHub. */
 data class ReportReply(val author: String, val body: String, val date: String, val mine: Boolean)
-data class ReportStatus(val open: Boolean, val replies: List<ReportReply>)
+data class ReportStatus(val open: Boolean, val replies: List<ReportReply>) {
+    /** Anyone can comment on GitHub: only Karvo's own count as answers. */
+    val answers: Int get() = replies.count { !it.mine && it.author == "RexSAS" }
+}
+
+private fun reportPrefs(context: Context) = context.getSharedPreferences("reports", Context.MODE_PRIVATE)
+
+/** Keeps how many [answers] report [number] has; [seen]: they are on screen now. */
+fun keepAnswers(context: Context, number: Int, answers: Int, seen: Boolean) =
+    reportPrefs(context).edit().putInt("answers_$number", answers).apply { if (seen) putInt("seen_$number", answers) }.apply()
+
+/** Has report [number] an answer not shown yet in My reports? */
+fun hasNewAnswer(context: Context, number: Int): Boolean =
+    reportPrefs(context).let { it.getInt("answers_$number", 0) > it.getInt("seen_$number", 0) }
+
+/** Looks for answers to the reports My reports lists, at most every 15 minutes (each one is two GitHub reads on the relay's token). */
+suspend fun checkAnswers(context: Context, now: Long = System.currentTimeMillis(), fetch: suspend (Int) -> ReportStatus = ::fetchReportStatus) {
+    val reports = sentReports(context).take(10)
+    if (reports.isEmpty() || abs(now - reportPrefs(context).getLong("checked", 0)) < 15 * 60_000) return
+    try {
+        reports.forEach { keepAnswers(context, it.number, fetch(it.number).answers, seen = false) }
+        reportPrefs(context).edit().putLong("checked", now).apply()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        // Offline: at the next opening.
+    }
+}
 
 /**
  * Read through the relay (it uses the token): always fresh, and not GitHub's anonymous 60 requests an hour per

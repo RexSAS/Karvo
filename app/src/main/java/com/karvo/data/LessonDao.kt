@@ -44,7 +44,7 @@ interface LessonDao {
     }
 
     /**
-     * Stores one day's lessons as [order] (the top of the list first): lessons with id 0 are added, and the day's ids are
+     * Stores the lessons of one or more days as [order] (the top of the list first): lessons with id 0 are added, and the ids are
      * handed out again, highest first, since every list shows a day by id, newest first. Lessons already saved are read
      * again here, so an edit made meanwhile is kept and one deleted meanwhile is left out. Returns the added ones' ids.
      */

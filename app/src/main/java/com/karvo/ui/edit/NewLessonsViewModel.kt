@@ -75,6 +75,8 @@ data class NewLessonsUiState(
     /** False until the saved lessons have been read once. */
     val loaded: Boolean = false,
     val items: List<DayItem> = emptyList(),
+    /** The rows of the other days that have new lessons: each stays on its day until Save. */
+    val otherDays: Map<LocalDate, List<DayItem>> = emptyMap(),
     /** The lesson being asked about; null = the + box waits. */
     val asking: Asking? = null,
     /** The new lesson open for changes. */
@@ -90,7 +92,9 @@ data class NewLessonsUiState(
     /** The day's month when it's already marked paid; new lessons would make it partly paid. */
     val paidMonthNote: YearMonth? = null,
 ) {
-    val drafts: List<Draft> get() = items.mapNotNull { it.draft }
+    val days: Map<LocalDate, List<DayItem>> get() = otherDays + (date to items)
+    /** The new lessons of every day. */
+    val drafts: List<Draft> get() = days.values.flatten().mapNotNull { it.draft }
     val totalMinutes: Int get() = drafts.sumOf { it.minutes }
     val canSave: Boolean get() = loaded && asking == null && drafts.isNotEmpty() && drafts.all { it.errors.isEmpty() }
     /** How many lessons would be lost by leaving. */
@@ -101,7 +105,7 @@ data class NewLessonsUiState(
     fun rate(id: Long?): Rate? = rates.firstOrNull { it.id == id } ?: rates.firstOrNull { it.isDefault } ?: rates.firstOrNull()
 }
 
-/** A day of lessons: those already saved, and new ones added by answering one question at a time. */
+/** A day of lessons: those already saved, and new ones added by answering one question at a time. Save stores every day's. */
 class NewLessonsViewModel(
     private val repo: LessonRepository,
     private val settings: SettingsRepository,
@@ -121,8 +125,8 @@ class NewLessonsViewModel(
     private val writing = Mutex()
     private var writes = 0
 
-    /** New lessons from before Android closed the app, with their places, until the day has been read. */
-    private var restored: List<Pair<Int, Draft>> = emptyList()
+    /** New lessons from before Android closed the app, by day and with their places, until the lessons have been read. */
+    private var restored: Map<LocalDate, List<Pair<Int, Draft>>> = emptyMap()
 
     private val _uiState = MutableStateFlow(today(DEFAULT_TIME_ZONE).let { NewLessonsUiState(today = it, date = it) })
     val uiState: StateFlow<NewLessonsUiState> = _uiState.asStateFlow()
@@ -147,10 +151,11 @@ class NewLessonsViewModel(
     private fun refresh() {
         if (saving || writes > 0) return
         update { s ->
-            val items = follow(s.items, onDay(s.date)).toMutableList()
-            restored.forEach { (at, draft) -> items.add(at.coerceAtMost(items.size), DayItem(nextKey++, draft = draft)) }
-            restored = emptyList()
-            s.copy(loaded = true, items = items)
+            val back = restored.mapValues { (date, drafts) ->
+                follow(emptyList(), onDay(date)).toMutableList().apply { drafts.forEach { (at, draft) -> add(at.coerceAtMost(size), DayItem(nextKey++, draft = draft)) } }
+            }
+            restored = emptyMap()
+            s.copy(loaded = true, items = back[s.date] ?: follow(s.items, onDay(s.date)), otherDays = s.otherDays + (back - s.date))
         }
     }
 
@@ -175,7 +180,7 @@ class NewLessonsViewModel(
             val month = YearMonth.from(s.date)
             val others = allLessons.filter { YearMonth.from(it.date) == month }
             s.copy(
-                daysWithLessons = allLessons.mapTo(HashSet()) { it.date },
+                daysWithLessons = allLessons.mapTo(s.otherDays.keys.toHashSet()) { it.date },
                 suggestions = if (name.isEmpty()) emptyList() else studentSuggestions(studentNames, name),
                 lastMinutes = last?.durationMinutes,
                 lastRateId = last?.let { s.rate(it.rateId)?.id },
@@ -193,8 +198,8 @@ class NewLessonsViewModel(
         dateChosen = true
         if (date == _uiState.value.date) return
         update { s ->
-            val saved = onDay(date).map { DayItem(nextKey++, saved = it) }
-            s.copy(date = date, openKey = null, items = saved + s.items.filter { it.draft != null })
+            val left = if (s.items.any { it.draft != null }) s.days else s.otherDays
+            s.copy(date = date, openKey = null, items = follow(left[date].orEmpty(), onDay(date)), otherDays = left - date)
         }
     }
 
@@ -237,8 +242,11 @@ class NewLessonsViewModel(
         item.saved?.let { lesson -> write { repo.delete(lesson) } }
     }
 
-    fun putBack(item: DayItem, index: Int) = update { s ->
-        if (saving) s else s.copy(items = s.items.toMutableList().apply { add(index.coerceIn(0, size), item.copy(key = nextKey++)) })
+    /** [date]: the day it was taken off, maybe not the one shown now. */
+    fun putBack(item: DayItem, index: Int, date: LocalDate) = update { s ->
+        if (saving) return@update s
+        val rows = (s.days[date] ?: follow(emptyList(), onDay(date))).toMutableList().apply { add(index.coerceIn(0, size), item.copy(key = nextKey++)) }
+        if (date == s.date) s.copy(items = rows) else s.copy(otherDays = s.otherDays + (date to rows))
     }
 
     /** The rows in their new order. Saved lessons keep it at once, new ones when they are saved. */
@@ -266,13 +274,13 @@ class NewLessonsViewModel(
         }
     }
 
-    /** Saves the new lessons in their places among the day's others; [onDone] gets their ids. */
+    /** Saves the new lessons of every day in their places among its others; [onDone] gets their ids. */
     fun save(onDone: (List<Long>) -> Unit) {
         val s = _uiState.value
         if (!s.canSave || saving) return
         saving = true
-        val order = s.items.map { item ->
-            item.saved ?: item.draft!!.let { Lesson(date = s.date, durationMinutes = it.minutes, student = it.student, notes = it.notes, rateId = s.rate(it.rateId)?.id) }
+        val order = s.days.toSortedMap(reverseOrder()).flatMap { (date, items) -> items.map { date to it } }.map { (date, item) ->
+            item.saved ?: item.draft!!.let { Lesson(date = date, durationMinutes = it.minutes, student = it.student, notes = it.notes, rateId = s.rate(it.rateId)?.id) }
         }
         viewModelScope.launch {
             val ids = withContext(NonCancellable) { writing.withLock { repo.saveDay(order) } }
@@ -290,7 +298,7 @@ class NewLessonsViewModel(
         val s = _uiState.value
         if (!s.loaded) return
         val drafts = JSONArray()
-        s.items.forEachIndexed { i, item -> item.draft?.let { drafts.put(it.toJson().put("at", i)) } }
+        s.days.forEach { (date, items) -> items.forEachIndexed { i, item -> item.draft?.let { drafts.put(it.toJson().put("at", i).put("date", date.toString())) } } }
         handle[SAVED_KEY] = JSONObject().put("date", s.date.toString()).put("chosen", dateChosen).put("drafts", drafts)
             .apply { s.asking?.let { put("asking", it.draft.toJson().put("question", it.question.name)) } }.toString()
     }
@@ -298,7 +306,8 @@ class NewLessonsViewModel(
     private fun restore() {
         val o = handle.get<String>(SAVED_KEY)?.let(::JSONObject) ?: return
         val drafts = o.getJSONArray("drafts")
-        restored = (0 until drafts.length()).map { drafts.getJSONObject(it) }.map { it.getInt("at") to it.toDraft() }
+        restored = (0 until drafts.length()).map { drafts.getJSONObject(it) }
+            .groupBy({ LocalDate.parse(it.optString("date", o.getString("date"))) }) { it.getInt("at") to it.toDraft() }
         val asking = o.optJSONObject("asking")?.let { Asking(Question.valueOf(it.getString("question")), it.toDraft()) }
         // With something entered the day stays the one it was entered for, even past midnight.
         dateChosen = o.getBoolean("chosen") || restored.isNotEmpty()

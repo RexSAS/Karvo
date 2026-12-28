@@ -138,6 +138,7 @@ fun LessonsScreen(
     onOpenCamera: () -> Unit,
     onOpenMoments: () -> Unit,
     onOpenDay: (java.time.LocalDate) -> Unit,
+    onOpenReport: () -> Unit,
     viewModel: LessonsViewModel = viewModel(factory = LessonsViewModel.Factory),
 ) {
     val list by viewModel.list.collectAsStateWithLifecycle()
@@ -145,6 +146,7 @@ fun LessonsScreen(
     val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
     val notesCard: @Composable (Modifier) -> Unit = { m ->
         androidx.compose.foundation.layout.Column {
+            com.karvo.ui.report.ReportAnswerCard(onOpenReport, m)
             com.karvo.ui.components.AnnouncementCards(m)
             com.karvo.ui.events.UpcomingEventsCard(upcoming, onOpenDay, m)
         }

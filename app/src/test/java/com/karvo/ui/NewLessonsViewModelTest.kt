@@ -101,13 +101,34 @@ class NewLessonsViewModelTest {
         assertEquals(listOf("+B", "Old", "+A"), vm.names()) // still as it was while the page leaves
     }
 
-    @Test fun choosingADayShowsItsLessonsAndKeepsTheNewOnes() = runTest {
+    @Test fun aNewLessonStaysOnItsDayAndSaveStoresEveryDay() = runTest {
         val sat = today.minusDays(1)
-        saved("Sofia", sat); saved("Marco", sat)
-        val vm = vm(); vm.add("New"); assertEquals(listOf("+New"), vm.names())
-        vm.setDate(sat); assertEquals(listOf("Marco", "Sofia", "+New"), vm.names())
-        assertEquals(setOf(sat), vm.s.daysWithLessons)
-        vm.save {}; assertEquals(listOf("Marco", "Sofia", "New"), day(sat))
+        saved("Sofia", sat); saved("Old"); saved("Marco", sat)
+        val vm = vm(); vm.add("New"); vm.reorder(vm.s.items.map { it.key }.reversed())
+        vm.setDate(sat); assertEquals(listOf("Marco", "Sofia"), vm.names())
+        assertEquals(setOf(sat, today), vm.s.daysWithLessons); assertEquals(1, vm.s.unsaved); assertTrue(vm.s.canSave)
+        vm.add("Sat", 90); vm.remove(vm.s.items.first { it.saved?.student == "Marco" }.key)
+        vm.setDate(today); assertEquals(listOf("+New", "Old"), vm.names()); assertEquals(150, vm.s.totalMinutes)
+        var ids = emptyList<Long>()
+        vm.save { ids = it }
+        assertEquals(listOf("New", "Old"), day()); assertEquals(listOf("Sofia", "Sat"), day(sat))
+        assertEquals(setOf("New", "Sat"), ids.map { repo.get(it)!!.student }.toSet())
+    }
+
+    @Test fun undoPutsANewLessonBackOnItsOwnDay() = runTest {
+        val vm = vm(); vm.add("New"); val new = vm.s.items.single()
+        vm.remove(new.key); vm.setDate(today.minusDays(1)); vm.putBack(new, 0, today)
+        assertTrue(vm.names().isEmpty()); assertEquals(1, vm.s.unsaved)
+        vm.setDate(today); assertEquals(listOf("+New"), vm.names())
+    }
+
+    @Test fun everyDaysNewLessonsComeBackAfterAndroidClosesTheApp() = runTest {
+        val sat = today.minusDays(1); saved("Sofia", sat)
+        val handle = SavedStateHandle()
+        vm(handle = handle).apply { setDate(sat); add("Anna"); reorder(s.items.map { it.key }.reversed()); setDate(today); add("Luca") }
+        val back = vm(handle = SavedStateHandle(mapOf("new_lessons" to handle.get<String>("new_lessons"))))
+        assertEquals(listOf("+Luca"), back.names()); assertEquals(2, back.s.unsaved)
+        back.setDate(sat); assertEquals(listOf("+Anna", "Sofia"), back.names())
     }
 
     @Test fun reorderOfSavedLessonsIsKeptAtOnceAndRowsKeepTheirKeys() = runTest {
@@ -136,7 +157,7 @@ class NewLessonsViewModelTest {
         vm.remove(b.key); assertEquals(listOf("C", "A"), day())
         repo.restore(b.saved!!); assertEquals(listOf("C", "+New", "B", "A"), vm.names())
         val new = vm.s.items[1]; vm.remove(new.key); assertEquals(listOf("C", "B", "A"), vm.names()); assertFalse(vm.s.canSave)
-        vm.putBack(new, 1); assertEquals(listOf("C", "+New", "B", "A"), vm.names())
+        vm.putBack(new, 1, today); assertEquals(listOf("C", "+New", "B", "A"), vm.names())
     }
 
     @Test fun followsChangesMadeElsewhere() = runTest {

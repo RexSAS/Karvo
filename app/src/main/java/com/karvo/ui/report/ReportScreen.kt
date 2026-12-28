@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -52,13 +53,19 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.karvo.BuildConfig
 import com.karvo.R
 import com.karvo.data.ReportReply
 import com.karvo.data.ReportStatus
 import com.karvo.data.SentReport
 import com.karvo.data.TooManyReportsException
+import com.karvo.data.checkAnswers
 import com.karvo.data.fetchReportStatus
+import com.karvo.data.hasNewAnswer
+import com.karvo.data.keepAnswers
 import com.karvo.data.rememberReport
 import com.karvo.data.sendComment
 import com.karvo.data.sendReport
@@ -89,6 +96,8 @@ fun ReportScreen(onBack: () -> Unit, showMessage: (String) -> Unit) {
     var sending by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Int?>(null) }
     val reports = remember { sentReports(context).toMutableStateList() }
+    // A new answer is what the user is here for: the list opens on it (after the intro, the form and the title).
+    val list = rememberLazyListState(remember { reports.take(10).indexOfFirst { hasNewAnswer(context, it.number) }.let { if (it < 0) 0 else 3 + it } })
 
     fun send() {
         when {
@@ -148,6 +157,7 @@ fun ReportScreen(onBack: () -> Unit, showMessage: (String) -> Unit) {
         LazyColumn(
             // The keyboard takes the bottom of the list (the window doesn't move with it: adjustResize).
             Modifier.fillMaxSize().imePadding(),
+            state = list,
             contentPadding = underBars(padding, around = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -224,6 +234,28 @@ fun ReportScreen(onBack: () -> Unit, showMessage: (String) -> Unit) {
     }
 }
 
+/** On Lessons: Karvo answered a report; looked for every time the page comes back on screen. */
+@Composable
+fun ReportAnswerCard(onSee: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    fun look() = sentReports(context).any { hasNewAnswer(context, it.number) }
+    var answered by remember { mutableStateOf(look()) }
+    LaunchedEffect(owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            answered = look()
+            checkAnswers(context)
+            answered = look()
+        }
+    }
+    if (answered) AlpineTile(modifier.fillMaxWidth()) {
+        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.report_answered), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = onSee) { Text(stringResource(R.string.report_answered_see), color = accentGold()) }
+        }
+    }
+}
+
 @Composable
 private fun ReportCard(report: SentReport, showMessage: (String) -> Unit) {
     val context = LocalContext.current
@@ -235,7 +267,7 @@ private fun ReportCard(report: SentReport, showMessage: (String) -> Unit) {
     var sending by remember { mutableStateOf(false) }
     LaunchedEffect(report.number) {
         try {
-            status = fetchReportStatus(report.number)
+            status = fetchReportStatus(report.number).also { keepAnswers(context, report.number, it.answers, seen = true) }
             failed = false
         } catch (e: CancellationException) {
             throw e

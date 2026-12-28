@@ -365,9 +365,10 @@ private fun DayRows(
     val remove: (DayItem) -> Unit = { item ->
         val at = current.indexOfFirst { it.key == item.key }
         if (at >= 0) {
+            val date = state.date
             leaving += at to item
             vm.remove(item.key)
-            if (item.saved != null) onDeleted(item.saved) else onRemoved { vm.putBack(item, at) }
+            if (item.saved != null) onDeleted(item.saved) else onRemoved { vm.putBack(item, at, date) }
         }
     }
     val move: (DayItem, Int) -> Boolean = { item, by ->

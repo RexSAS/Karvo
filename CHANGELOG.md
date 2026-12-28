@@ -2,6 +2,14 @@
 
 All notable changes to Karvo are listed here. Versions 1.0–1.3 were released as **MasterSki**.
 
+## [Unreleased]
+
+### Added
+- When Karvo **answers a report** you sent, a card on Lessons says so, with a button to read the answer.
+
+### Fixed
+- **New lessons**: a lesson not saved yet stays on the day it was added to, instead of showing on every day picked; Save stores those of every day (#17).
+
 ## [4.3.1] — 2026-12-27
 
 ### Added

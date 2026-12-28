@@ -445,6 +445,7 @@ fun KarvoNavHost(splashLeaving: Boolean = false, addLessonRequests: Int = 0) {
                                 onOpenCamera = dropUnlessResumed { navController.navigate(ROUTE_CAMERA) },
                                 onOpenMoments = dropUnlessResumed { navController.navigate(ROUTE_MOMENTS) },
                                 onOpenDay = { date -> dropUnlessResumedNow(entry) { navController.navigate(dayRoute(date)) } },
+                                onOpenReport = dropUnlessResumed { navController.navigate(ROUTE_REPORT) },
                             )
                             Page.Racers -> {
                                 // Off screen (e.g. just switched on from Settings), it's built a moment later, once the
