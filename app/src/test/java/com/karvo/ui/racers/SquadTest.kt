@@ -22,6 +22,11 @@ class SquadTest {
         assertEquals(listOf("Masters", "under 14"), sectionNames(listOf(a, b, c, c.copy(id = 4, section = "masters"))))
     }
 
+    @Test fun aTypedSectionJoinsTheOneAlreadyInUseWhateverItsCapitals() {
+        assertEquals("Masters", sectionNamed(listOf("Masters", "Under 14"), " masters "))
+        assertEquals("Under 16", sectionNamed(listOf("Masters", "Under 14"), " Under 16 "))
+    }
+
     @Test fun placesStartingWithWhatWasTypedLatestFiveWhenEmpty() {
         val places = listOf("Pila", "Cervinia", "Pragelato", "Courmayeur", "Prali", "Bardonecchia")
         assertEquals(listOf("Pila", "Pragelato", "Prali"), placeSuggestions(places, "p"))

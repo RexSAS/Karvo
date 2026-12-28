@@ -125,6 +125,7 @@
     <string name="racer_notes">Note</string>
     <string name="racer_section">Sezione</string>
     <string name="racer_section_new">Nuova sezione</string>
+    <string name="racer_section_rename">Rinomina sezione</string>
     <string name="racer_section_hint">es. Under 14, Master</string>
     <string name="racers_no_section">Senza sezione</string>
     <string name="racer_notes_hint">Sci club, categoria, sci, telefono dei genitori…</string>
@@ -549,7 +550,10 @@
     </plurals>
     <string name="whats_new_title">Novità della %1$s</string>
     <string-array name="whats_new_items">
-        <item>Hai Karvo da Google Play? Ora puoi valutarlo dalle Impostazioni: le tue stelle aiutano altri maestri a trovarlo.</item>
+        <item>Nuove lezioni: una lezione non ancora salvata resta nel giorno in cui l\'hai aggiunta, e Salva registra quelle di tutti i giorni.</item>
+        <item>Quando Karvo risponde a una tua segnalazione, una scheda in Lezioni te lo dice, con un pulsante per leggerla.</item>
+        <item>Atleti: in Gestione, tocca il nome di una sezione per rinominarla per tutti i suoi atleti.</item>
+        <item>Gli atleti di sezioni diverse non perdono più la loro per sbaglio quando li selezioni insieme.</item>
     </string-array>
     <string name="play_update_ready_title">Aggiornamento pronto</string>
     <string name="play_update_ready_text">La nuova versione di Karvo è scaricata. Riavviare ora per usarla? Le tue lezioni restano come sono.</string>

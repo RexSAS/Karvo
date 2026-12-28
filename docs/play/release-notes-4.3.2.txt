@@ -1,0 +1,12 @@
+<en-US>
+• New lessons: a lesson not saved yet stays on the day you added it to, and Save stores those of every day
+• When Karvo answers a report you sent, a card on Lessons tells you, with a button to read it
+• Athletes: in Setup, tap a section's name to rename it for all its athletes
+• Athletes from different sections no longer lose theirs by mistake when you select them together
+</en-US>
+<it-IT>
+• Nuove lezioni: una lezione non ancora salvata resta nel giorno in cui l'hai aggiunta, e Salva registra quelle di tutti i giorni
+• Quando Karvo risponde a una tua segnalazione, una scheda in Lezioni te lo dice, con un pulsante per leggerla
+• Atleti: in Gestione, tocca il nome di una sezione per rinominarla per tutti i suoi atleti
+• Gli atleti di sezioni diverse non perdono più la loro per sbaglio quando li selezioni insieme
+</it-IT>

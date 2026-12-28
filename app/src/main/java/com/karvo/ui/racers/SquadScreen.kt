@@ -8,6 +8,8 @@ import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -38,6 +40,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -117,6 +120,7 @@ fun SquadScreen(onBack: () -> Unit) {
     var selectedIds by rememberSaveable { mutableStateOf(emptySet<Long>()) }
     val selecting = selectedIds.isNotEmpty()
     var pickingSection by remember { mutableStateOf(false) }
+    var renamingSection by remember { mutableStateOf<String?>(null) }
     BackHandler(enabled = selecting) { selectedIds = emptySet() }
     Scaffold(
         containerColor = Color.Transparent, // the alpine backdrop shows through
@@ -149,6 +153,7 @@ fun SquadScreen(onBack: () -> Unit) {
                 onAdd = { editing = Racer(name = "") },
                 tourAt = TourTarget.SetupRacers,
                 groups = racerSections(racers),
+                onGroup = { renamingSection = it },
                 selection = Selection(
                     isSelected = { it.id in selectedIds },
                     count = racers.count { it.id in selectedIds },
@@ -192,7 +197,7 @@ fun SquadScreen(onBack: () -> Unit) {
     if (pickingSection && selecting) {
         val chosen = racers.filter { it.id in selectedIds }
         SectionDialog(
-            start = common(chosen.map { it.section.trim() }),
+            start = chosen.map { it.section.trim() }.distinct().singleOrNull(),
             sections = sectionNames(racers),
             onDismiss = { pickingSection = false },
             onSave = { section ->
@@ -202,6 +207,13 @@ fun SquadScreen(onBack: () -> Unit) {
                 selectedIds = emptySet()
             },
         )
+    }
+    renamingSection?.let { old ->
+        RenameSectionDialog(old, onDismiss = { renamingSection = null }, onSave = { typed ->
+            val (inIt, others) = racers.partition { it.section.trim() == old }
+            write { dao.setSection(inIt.map { it.id }, sectionNamed(sectionNames(others), typed)) }
+            renamingSection = null
+        })
     }
     editingDiscipline?.let { d ->
         DisciplineDialog(d.copy(name = label(d.name)), onDismiss = { editingDiscipline = null }, onSave = { write { dao.saveDiscipline(it) }; editingDiscipline = null })
@@ -227,15 +239,19 @@ internal fun SectionHeader(title: String, trailing: @Composable () -> Unit) {
     HorizontalDivider(color = accentGold().copy(alpha = 0.25f))
 }
 
-/** A section's name over a gold line, dividing Setup's athletes; "" = those with no section. */
+/** A section's name over a gold line, dividing Setup's athletes; "" = those with no section. A tap renames it, unless [onRename] is null. */
 @Composable
-private fun GroupDivider(section: String) {
-    Text(
-        section.ifEmpty { stringResource(R.string.racers_no_section) },
-        style = MaterialTheme.typography.labelMedium,
-        color = accentGold(),
-        modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp),
-    )
+private fun GroupDivider(section: String, onRename: (() -> Unit)?) {
+    Row(
+        Modifier.fillMaxWidth()
+            .then(if (onRename == null) Modifier else Modifier.clickable(onClickLabel = stringResource(R.string.racer_section_rename), role = Role.Button, onClick = onRename).heightIn(min = 48.dp))
+            .padding(start = 16.dp, top = 14.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(section.ifEmpty { stringResource(R.string.racers_no_section) }, style = MaterialTheme.typography.labelMedium, color = accentGold())
+        if (onRename != null) Icon(Icons.Filled.Edit, contentDescription = null, tint = accentGold(), modifier = Modifier.size(14.dp))
+    }
     HorizontalDivider(color = accentGold().copy(alpha = 0.4f))
 }
 
@@ -261,6 +277,8 @@ private fun <T> ColumnScope.HalfList(
     selection: Selection<T>? = null,
     /** Shown in these groups, each under its own divider; null = one plain list. */
     groups: List<Pair<String, List<T>>>? = null,
+    /** A tap on a group's name; not for "" and not while selecting. */
+    onGroup: (String) -> Unit = {},
 ) {
     val selecting = selection != null && selection.count > 0
     Column(Modifier.fillMaxWidth().weight(1f).then(if (tourAt != null) Modifier.tourTarget(tourAt) else Modifier)) {
@@ -304,7 +322,7 @@ private fun <T> ColumnScope.HalfList(
             }
             if (groups == null) items(items, key = key) { row(it) }
             else groups.forEach { (group, members) ->
-                item(key = "group:$group") { GroupDivider(group) }
+                item(key = "group:$group") { GroupDivider(group, onRename = if (selecting || group.isEmpty()) null else ({ onGroup(group) })) }
                 items(members, key = key) { row(it) }
             }
         }
@@ -320,9 +338,9 @@ private class Selection<T>(
     val actions: @Composable () -> Unit,
 )
 
-/** Puts the selected athletes in a section: one already in use, a new one typed here, or none. [start] is the one they share. */
+/** Puts the selected athletes in a section: one already in use, a new one typed here, or none. [start] is the one they share, null if they're in different ones: nothing is chosen for them then. */
 @Composable
-private fun SectionDialog(start: String, sections: List<String>, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+private fun SectionDialog(start: String?, sections: List<String>, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var section by remember { mutableStateOf(start) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -332,16 +350,17 @@ private fun SectionDialog(start: String, sections: List<String>, onDismiss: () -
                 (listOf("") + sections).forEach { s ->
                     ListItem(
                         colors = transparentRow(),
-                        leadingContent = { RadioButton(selected = section.trim().equals(s, ignoreCase = true), onClick = null) },
+                        leadingContent = { RadioButton(selected = section?.trim().equals(s, ignoreCase = true), onClick = null) },
                         headlineContent = { Text(s.ifEmpty { stringResource(R.string.racers_no_section) }) },
-                        modifier = Modifier.selectable(selected = section.trim().equals(s, ignoreCase = true), role = Role.RadioButton) { section = s },
+                        modifier = Modifier.selectable(selected = section?.trim().equals(s, ignoreCase = true), role = Role.RadioButton) { section = s },
                     )
                 }
                 OutlinedTextField(
                     colors = alpineFieldColors(),
                     // Typing a name that's not in the list makes a new section.
-                    value = if (sections.any { it.equals(section.trim(), ignoreCase = true) }) "" else section,
-                    onValueChange = { if (it.length <= MAX_RACER_NAME) section = it },
+                    value = section?.takeIf { typed -> sections.none { it.equals(typed.trim(), ignoreCase = true) } }.orEmpty(),
+                    // Emptied again: back to where it started, not to "No section".
+                    onValueChange = { if (it.length <= MAX_RACER_NAME) section = it.ifBlank { start } },
                     label = { Text(stringResource(R.string.racer_section_new)) },
                     placeholder = { Text(stringResource(R.string.racer_section_hint)) },
                     singleLine = true,
@@ -351,9 +370,31 @@ private fun SectionDialog(start: String, sections: List<String>, onDismiss: () -
             }
         },
         confirmButton = {
-            // An existing section keeps its own spelling.
-            TextButton(onClick = { onSave(sections.firstOrNull { it.equals(section.trim(), ignoreCase = true) } ?: section.trim()) }) { Text(stringResource(R.string.save)) }
+            TextButton(enabled = section != null, onClick = { section?.let { onSave(sectionNamed(sections, it)) } }) { Text(stringResource(R.string.save)) }
         },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** A section's name, changed for all its athletes; the name of another section joins the two. */
+@Composable
+private fun RenameSectionDialog(old: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by remember { mutableStateOf(old) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.racer_section_rename)) },
+        text = {
+            OutlinedTextField(
+                colors = alpineFieldColors(),
+                value = name,
+                onValueChange = { if (it.length <= MAX_RACER_NAME) name = it },
+                label = { Text(stringResource(R.string.racer_section)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
@@ -414,6 +455,10 @@ internal fun racerSections(racers: List<Racer>): List<Pair<String, List<Racer>>>
 /** Sections already in use, A→Z, to pick from when editing an athlete. */
 internal fun sectionNames(racers: List<Racer>): List<String> =
     racers.map { it.section.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+
+/** A typed section name; one of [sections], whatever its capitals, keeps its own spelling. */
+internal fun sectionNamed(sections: List<String>, typed: String): String =
+    sections.firstOrNull { it.equals(typed.trim(), ignoreCase = true) } ?: typed.trim()
 
 /** "Born 2012 · notes", or null when there's nothing to say. */
 @Composable

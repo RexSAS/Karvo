@@ -2,13 +2,15 @@
 
 All notable changes to Karvo are listed here. Versions 1.0–1.3 were released as **MasterSki**.
 
-## [Unreleased]
+## [4.3.2] — 2026-12-28
 
 ### Added
 - When Karvo **answers a report** you sent, a card on Lessons says so, with a button to read the answer.
+- **Athletes**: in Setup, tap a section's name to rename it for all its athletes; the name of another section joins the two (#18).
 
 ### Fixed
 - **New lessons**: a lesson not saved yet stays on the day it was added to, instead of showing on every day picked; Save stores those of every day (#17).
+- **Athletes**: putting athletes of different sections in a section no longer starts from "No section", which took them all out of theirs if saved as it was.
 
 ## [4.3.1] — 2026-12-27
 
