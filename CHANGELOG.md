@@ -2,6 +2,11 @@
 
 All notable changes to Karvo are listed here. Versions 1.0–1.3 were released as **MasterSki**.
 
+## [Unreleased]
+
+### Fixed
+- **Overview**: from 100 hours the minutes of the total no longer disappear on narrow screens; they show small at the bottom right of the hours.
+
 ## [4.3.2] — 2026-12-28
 
 ### Added
