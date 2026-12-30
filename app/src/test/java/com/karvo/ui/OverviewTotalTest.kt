@@ -8,12 +8,14 @@ import android.view.PixelCopy
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.compose.setContent
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.em
 import androidx.test.core.app.ApplicationProvider
 import com.karvo.KarvoApp
 import com.karvo.MainActivity
@@ -21,6 +23,7 @@ import com.karvo.data.Lesson
 import com.karvo.data.ThemeChoice
 import com.karvo.ui.overview.OverviewScreen
 import com.karvo.ui.theme.KarvoTheme
+import com.karvo.ui.theme.bigDuration
 import java.time.Duration
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
@@ -46,8 +49,16 @@ class OverviewTotalTest {
 
     /** The frames after closing let the page finish, or the next test's page stays empty. */
     @After fun close() {
+        if (!::controller.isInitialized) return
         controller.close()
         repeat(20) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)); Thread.sleep(5) }
+    }
+
+    @Test fun minutesAreSmallAfterAnyHours() {
+        fun small(text: String) = bigDuration(text, Color.Gray).let { t -> t.spanStyles.filter { it.item.fontSize == .35.em }.joinToString("") { t.text.substring(it.start, it.end) } }
+        assertEquals(" 30m", small("1h 30m"))
+        assertEquals(" 45m", small("288h 45m"))
+        assertEquals("", small("45m")) // no hours: the minutes are the big number
     }
 
     @Test fun minutesFitNextToThreeDigitHours() {

@@ -16,6 +16,7 @@ import com.karvo.data.reorderQuickPicks
 import com.karvo.domain.LessonError
 import com.karvo.domain.PaidStatus
 import com.karvo.domain.liveName
+import com.karvo.domain.otherMinutes
 import com.karvo.domain.paidStatus
 import com.karvo.domain.properName
 import com.karvo.domain.validateLesson
@@ -130,8 +131,10 @@ class EditLessonViewModel(
     /** Applies [change], then recomputes errors and suggestions from the resulting fields. */
     private fun update(change: (EditLessonUiState) -> EditLessonUiState) {
         _uiState.value = change(_uiState.value).let { s ->
+            val hours = s.hoursText.toIntOrNull() ?: 0
+            val minutes = s.minutesText.toIntOrNull() ?: 0
             s.copy(
-                errors = validateLesson(s.student, s.hoursText.toIntOrNull() ?: 0, s.minutesText.toIntOrNull() ?: 0),
+                errors = validateLesson(s.student, hours, minutes, otherMinutes(allLessons, s.date, hours * 60 + minutes, original)),
                 suggestions = studentSuggestions(studentNames, s.student),
                 paidMonthNote = paidMonthNoteFor(s.date),
                 studentLessons = withStudent(s.student).size,

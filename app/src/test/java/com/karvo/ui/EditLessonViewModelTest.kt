@@ -61,6 +61,20 @@ class EditLessonViewModelTest {
         vm.onMinutesChange("75")
         assertTrue(LessonError.MinutesOver59 in vm.uiState.value.errors)
     }
+    @Test fun aDayHoldsAtMost24Hours() = runTest {
+        val day = LocalDate.of(2026, 1, 1)
+        repo.save(Lesson(date = day, durationMinutes = 23 * 60, student = "Bob"))
+        val vm = newVm(day); assertTrue(vm.uiState.value.isValid)
+        vm.onQuickPick(61); assertEquals(setOf(LessonError.DayTooLong), vm.uiState.value.errors)
+        vm.onDateChange(day.plusDays(1)); assertTrue(vm.uiState.value.isValid)
+    }
+    @Test fun aDayAlreadyOver24HoursCanBeCorrected() = runTest {
+        val day = LocalDate.of(2026, 1, 1)
+        repo.save(Lesson(date = day, durationMinutes = 24 * 60, student = "Bob"))
+        val vm = newVm(day); vm.onNotesChange("x"); assertTrue(vm.uiState.value.isValid)
+        vm.onQuickPick(30); assertTrue(vm.uiState.value.isValid)
+        vm.onQuickPick(90); assertFalse(vm.uiState.value.isValid)
+    }
     @Test fun doubleSaveCallsDoneOnce() = runTest {
         val gated = GatedLessonRepository(repo)
         val vm = EditLessonViewModel(gated, FakeSettingsRepository(), repo.save(Lesson(date = LocalDate.of(2026, 1, 1), durationMinutes = 60, student = "Bob")))

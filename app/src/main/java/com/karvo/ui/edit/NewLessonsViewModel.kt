@@ -51,9 +51,11 @@ data class Draft(
     val minutesText: String = "",
     val rateId: Long? = null,
     val notes: String = "",
+    /** How long the other lessons of its day are, saved or not; kept up to date by the page. */
+    val dayMinutes: Int = 0,
 ) {
     val minutes: Int get() = (hoursText.toIntOrNull() ?: 0) * 60 + (minutesText.toIntOrNull() ?: 0)
-    val errors: Set<LessonError> get() = validateLesson(student, hoursText.toIntOrNull() ?: 0, minutesText.toIntOrNull() ?: 0)
+    val errors: Set<LessonError> get() = validateLesson(student, hoursText.toIntOrNull() ?: 0, minutesText.toIntOrNull() ?: 0, dayMinutes)
     val durationErrors: Set<LessonError> get() = errors - LessonError.StudentBlank
 
     fun withMinutes(total: Int) = copy(hoursText = (total / 60).toString(), minutesText = (total % 60).toString())
@@ -65,7 +67,14 @@ data class Draft(
 }
 
 /** One row of the day: a lesson already [saved], or a new [draft]. [key] follows it when the order (and so its id) changes. */
-data class DayItem(val key: Long, val saved: Lesson? = null, val draft: Draft? = null)
+data class DayItem(val key: Long, val saved: Lesson? = null, val draft: Draft? = null) {
+    val minutes: Int get() = saved?.durationMinutes ?: draft?.minutes ?: 0
+}
+
+private fun List<DayItem>.withDayMinutes(): List<DayItem> {
+    val total = sumOf { it.minutes }
+    return map { if (it.draft == null) it else it.copy(draft = it.draft.copy(dayMinutes = total - it.minutes)) }
+}
 
 data class Asking(val question: Question, val draft: Draft)
 
@@ -180,6 +189,9 @@ class NewLessonsViewModel(
             val month = YearMonth.from(s.date)
             val others = allLessons.filter { YearMonth.from(it.date) == month }
             s.copy(
+                items = s.items.withDayMinutes(),
+                otherDays = s.otherDays.mapValues { it.value.withDayMinutes() },
+                asking = s.asking?.let { a -> a.copy(draft = a.draft.copy(dayMinutes = s.items.sumOf { it.minutes })) },
                 daysWithLessons = allLessons.mapTo(s.otherDays.keys.toHashSet()) { it.date },
                 suggestions = if (name.isEmpty()) emptyList() else studentSuggestions(studentNames, name),
                 lastMinutes = last?.durationMinutes,

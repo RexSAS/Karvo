@@ -250,6 +250,7 @@
     <string name="error_student_blank">Inserisci il nome dell\'allievo</string>
     <string name="error_duration_zero">La durata deve essere maggiore di 0</string>
     <string name="error_duration_too_long">Massimo 24 ore</string>
+    <string name="error_day_too_long">Massimo 24 ore al giorno, contando le altre lezioni</string>
     <string name="error_minutes_over_59">I minuti devono essere tra 0 e 59</string>
 
     <!-- Overview -->

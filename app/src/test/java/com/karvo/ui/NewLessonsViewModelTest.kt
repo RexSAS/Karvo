@@ -66,6 +66,21 @@ class NewLessonsViewModelTest {
         assertEquals(listOf("+Anna"), vm.names()); assertTrue(vm.s.canSave); assertEquals(90, vm.s.totalMinutes)
     }
 
+    @Test fun aDayHoldsAtMost24Hours() = runTest {
+        saved("Zoe", minutes = 20 * 60)
+        val vm = vm()
+        vm.add("Anna", minutes = 3 * 60)
+        vm.startAsking(); vm.changeAnswer { it.copy(student = "Bea") }; vm.next()
+        vm.changeAnswer { it.withMinutes(61) }; vm.next(); assertEquals(Question.Hours, vm.s.asking!!.question) // 24h 01m
+        vm.changeAnswer { it.withMinutes(60) }; vm.next(); assertEquals(Question.Rate, vm.s.asking!!.question)
+        vm.next(); vm.next(); assertTrue(vm.s.canSave)
+        val anna = vm.s.items.first { it.draft?.student == "Anna" }.key
+        vm.changeDraft(anna) { it.withMinutes(4 * 60) }; assertFalse(vm.s.canSave)
+        vm.setDate(today.plusDays(1)); assertFalse(vm.s.canSave) // still too long on its own day
+        vm.add("Carl", minutes = 24 * 60); assertEquals("+Carl", vm.names().single()) // another day has its own 24h
+        vm.setDate(today); vm.changeDraft(anna) { it.withMinutes(3 * 60) }; assertTrue(vm.s.canSave)
+    }
+
     @Test fun rateIsAskedOnlyWithMoreThanOne() = runTest {
         val vm = vm(rates = twoRates.take(1))
         assertEquals(listOf(Question.Name, Question.Hours, Question.Notes), vm.s.questions)

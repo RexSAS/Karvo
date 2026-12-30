@@ -98,14 +98,13 @@ val Typography.rowNumber: TextStyle
     get() = titleMedium.copy(fontFamily = Jost, fontWeight = FontWeight.Medium, fontSize = 17.sp, letterSpacing = 0.sp)
 
 /**
- * A duration for large display ("42h 30m"): the digits full size, the units half size and in [unitColor].
- * From 100 hours the minutes don't fit on the line: they go small at the bottom right of the hours.
+ * A duration for large display ("142h 30m"): the digits full size, the units half size and in [unitColor]. Minutes
+ * after hours go small at their bottom right: at full size they don't fit on the line from 100 hours.
  */
 fun bigDuration(text: String, unitColor: Color): AnnotatedString = buildAnnotatedString {
-    val smallFrom = if (text.indexOf('h') >= 3) text.indexOf(' ') else -1
-    val big = if (smallFrom < 0) text else text.take(smallFrom)
-    big.forEach { c -> if (c.isLetter()) withStyle(SpanStyle(fontSize = .5.em, color = unitColor)) { append(c) } else append(c) }
-    if (smallFrom >= 0) withStyle(SpanStyle(fontSize = .35.em, letterSpacing = 0.em, color = unitColor)) { append(text.drop(smallFrom)) }
+    val hours = text.substringBefore(' ')
+    hours.forEach { c -> if (c.isLetter()) withStyle(SpanStyle(fontSize = .5.em, color = unitColor)) { append(c) } else append(c) }
+    withStyle(SpanStyle(fontSize = .35.em, letterSpacing = 0.em, color = unitColor)) { append(text.removePrefix(hours)) }
 }
 
 @Composable

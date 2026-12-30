@@ -5,7 +5,8 @@ All notable changes to Karvo are listed here. Versions 1.0–1.3 were released a
 ## [Unreleased]
 
 ### Fixed
-- **Overview**: from 100 hours the minutes of the total no longer disappear on narrow screens; they show small at the bottom right of the hours.
+- **Overview**: the minutes of the total show small at the bottom right of the hours, and no longer disappear on narrow screens from 100 hours.
+- **Lessons**: the lessons of one day can no longer add up to more than 24 hours, also when added from a linked PC.
 
 ## [4.3.2] — 2026-12-28
 

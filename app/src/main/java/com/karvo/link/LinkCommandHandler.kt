@@ -9,6 +9,7 @@ import com.karvo.data.RateRepository
 import com.karvo.data.LessonRepository
 import com.karvo.data.SettingsRepository
 import com.karvo.domain.LessonError
+import com.karvo.domain.otherMinutes
 import com.karvo.domain.planImport
 import com.karvo.domain.validateLesson
 import kotlinx.coroutines.flow.Flow
@@ -92,6 +93,12 @@ class LinkCommandHandler(
         return l
     }
 
+    /** With the lesson [l] (changing [old]) its day must stay within 24 hours. */
+    private suspend fun checkDay(l: Lesson, old: Lesson?) {
+        val others = otherMinutes(lessons.allLessons(), l.date, l.durationMinutes, old)
+        if (LessonError.DayTooLong in validateLesson(l.student, 0, l.durationMinutes, others)) throw CommandRefused(messages(LessonError.DayTooLong))
+    }
+
     private fun lessonsFrom(a: JSONArray?): List<Lesson> =
         (0 until (a ?: refuse(Refusal.InvalidData)).length()).map { lessonFrom(a.optJSONObject(it)) }
 
@@ -108,11 +115,12 @@ class LinkCommandHandler(
     /** Returns the ack's `result` (only importLessons has one). */
     suspend fun handle(op: String, args: JSONObject): JSONObject? {
         when (op) {
-            "addLesson" -> lessons.save(lessonFrom(args.optJSONObject("lesson")).copy(id = 0))
+            "addLesson" -> lessonFrom(args.optJSONObject("lesson")).copy(id = 0).let { checkDay(it, old = null); lessons.save(it) }
             "updateLesson" -> {
                 val l = lessonFrom(args.optJSONObject("lesson"))
                 val old = if (l.id == 0L) null else lessons.get(l.id)
                 if (old == null) refuse(Refusal.LessonGone)
+                checkDay(l, old)
                 // A PC from before 3.8 sends no rateId: the lesson keeps its rate.
                 lessons.save(if (args.optJSONObject("lesson")!!.has("rateId")) l else l.copy(rateId = old.rateId))
             }

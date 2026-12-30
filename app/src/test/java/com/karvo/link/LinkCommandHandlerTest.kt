@@ -48,6 +48,14 @@ class LinkCommandHandlerTest {
         assertEquals(1, lessons.allLessons().size)
     }
 
+    @Test fun `a day holds at most 24 hours`() = runTest {
+        assertEquals("DayTooLong", refused("addLesson", JSONObject().put("lesson", lessonJson(date = "2026-01-05", minutes = 1381))))
+        handler.handle("addLesson", JSONObject().put("lesson", lessonJson(date = "2026-01-05", minutes = 1380)))
+        assertEquals("DayTooLong", refused("updateLesson", JSONObject().put("lesson", lessonJson(id = 1, date = "2026-01-05", minutes = 61, student = "Anna"))))
+        handler.handle("updateLesson", JSONObject().put("lesson", lessonJson(id = 1, date = "2026-01-05", minutes = 60, student = "Anna B")))
+        assertEquals(2, lessons.allLessons().size)
+    }
+
     @Test fun `a lesson that no longer exists is refused`() = runTest {
         assertEquals("LessonGone", refused("updateLesson", JSONObject().put("lesson", lessonJson(id = 99))))
         assertEquals("LessonGone", refused("deleteLesson", JSONObject().put("id", 99)))

@@ -96,7 +96,8 @@ fun EditLessonScreen(lessonId: Long, onDone: () -> Unit) {
     val durationErrors = if (state.durationTouched) {
         state.errors.filter { it != LessonError.StudentBlank }
     } else {
-        emptyList()
+        // Also after moving it to a day that is full.
+        state.errors.filter { it == LessonError.DayTooLong }
     }
     val studentError = LessonError.StudentBlank in state.errors && state.studentTouched
 
