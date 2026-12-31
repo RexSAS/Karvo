@@ -1,0 +1,10 @@
+<en-US>
+• The lessons of one day can no longer add up to more than 24 hours
+• Overview: the minutes of the total are small, next to the hours, and always fit on the screen
+• Minor fixes
+</en-US>
+<it-IT>
+• Le lezioni di un giorno non possono più superare le 24 ore in tutto
+• Panoramica: i minuti del totale sono piccoli, accanto alle ore, e ci stanno sempre nello schermo
+• Correzioni minori
+</it-IT>

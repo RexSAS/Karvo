@@ -2,11 +2,12 @@
 
 All notable changes to Karvo are listed here. Versions 1.0–1.3 were released as **MasterSki**.
 
-## [Unreleased]
+## [4.3.3] — 2026-12-31
 
 ### Fixed
 - **Overview**: the minutes of the total show small at the bottom right of the hours, and no longer disappear on narrow screens from 100 hours.
 - **Lessons**: the lessons of one day can no longer add up to more than 24 hours, also when added from a linked PC.
+- Minor fixes.
 
 ## [4.3.2] — 2026-12-28
 
