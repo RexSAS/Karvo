@@ -1,0 +1,15 @@
+# In-app reports are opened with the owner's token, so GitHub doesn't notify them; an assignment by the bot does.
+name: Notify on new issue
+on:
+  issues:
+    types: [opened]
+permissions:
+  issues: write
+jobs:
+  assign:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh issue edit "$URL" --add-assignee RexSAS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ github.event.issue.html_url }}
